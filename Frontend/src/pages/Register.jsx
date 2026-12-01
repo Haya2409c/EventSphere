@@ -11,6 +11,7 @@ const Register = () => {
   const [email, setEmail] = useState(location.state?.email || '');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState('attendee');
+  const [consent, setConsent] = useState(false);
 
   const [showPassword, setShowPassword] = useState(false);
   const [capsLockOn, setCapsLockOn] = useState(false);
@@ -62,11 +63,13 @@ const Register = () => {
       return;
     }
 
+    if (!consent) return; // button is disabled anyway; the server checks it too
+
     setValidationField('');
 
     try {
       setLoading(true);
-      await register({ name: fullName, email, password, role });
+      await register({ name: fullName, email, password, role, consent: true });
       navigate(role === 'exhibitor' ? '/exhibitor' : role === 'attendee' ? '/attendee' : '/');
     } catch (err) {
       setApiError(err.response?.data?.message || err.message || 'Unable to create account. Please try again.');
@@ -251,9 +254,28 @@ const Register = () => {
               </ul>
             </div>
 
+            {/* Privacy consent (GDPR) */}
+            <label htmlFor="reg-consent" className="flex cursor-pointer items-start gap-3 text-xs leading-5 text-[#525b65]">
+              <input
+                id="reg-consent"
+                type="checkbox"
+                required
+                checked={consent}
+                onChange={(e) => setConsent(e.target.checked)}
+                className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded accent-[#5145CD]"
+              />
+              <span>
+                I have read and agree to the{' '}
+                <Link to="/privacy" target="_blank" className="font-semibold text-[#5145CD] hover:underline">
+                  Privacy Policy
+                </Link>
+                {role === 'exhibitor' && ', including that my company profile is shown in the public exhibitor directory'}.
+              </span>
+            </label>
+
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !consent}
               className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-[#192334] py-3 text-sm font-semibold text-white transition hover:bg-[#2b3d55] disabled:cursor-not-allowed disabled:opacity-70"
             >
               {loading && (

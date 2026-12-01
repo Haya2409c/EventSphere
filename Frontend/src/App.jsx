@@ -1,4 +1,5 @@
-import { Routes, Route, Outlet } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Routes, Route, Outlet, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Login from './pages/Login';
 import Register from './pages/Register';
@@ -20,6 +21,7 @@ import CompanyProfile from './pages/CompanyProfile';
 import BoothManagement from './pages/BoothManagement';
 import Messages from './pages/Messages';
 import Feedback from './pages/Feedback';
+import Privacy from './pages/Privacy';
 import AttendeeLayout from './layouts/AttendeeLayout';
 import AttendeePasses from './pages/AttendeePasses';
 import AttendeeSchedule from './pages/AttendeeSchedule';
@@ -28,14 +30,23 @@ import AttendeeFloorMap from './pages/AttendeeFloorMap';
 
 
 // Public Layout component jo sirf un pages par Navbar dikhayega
-const PublicLayout = () => (
-  <>
-    <Navbar />
-    <main>
-      <Outlet />
-    </main>
-  </>
-);
+const PublicLayout = () => {
+  const { pathname } = useLocation();
+
+  // New page → start at the top (else a footer link opens the next page at the bottom)
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [pathname]);
+
+  return (
+    <>
+      <Navbar />
+      <main>
+        <Outlet />
+      </main>
+    </>
+  );
+};
 
 function App() {
   return (
@@ -51,6 +62,7 @@ function App() {
           <Route path="/expos" element={<Expos />} />
           <Route path="/exhibitors" element={<Exhibitors />} />
           <Route path="/expos/:id" element={<ExpoDetails />} />
+          <Route path="/privacy" element={<Privacy />} />
 
         </Route>
 
