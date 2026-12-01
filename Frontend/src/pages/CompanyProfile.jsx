@@ -40,12 +40,17 @@ const CompanyProfile = () => {
   const [newProduct, setNewProduct] = useState('');
 
   useEffect(() => {
+    // ignore = this request is old (page left, or React ran the effect again),
+    // so it must not overwrite what the user is already typing
+    let ignore = false;
     api.get('/auth/me')
       .then(({ data }) => {
+        if (ignore) return;
         setProfile(data);
         setForm(Object.fromEntries(TEXT_FIELDS.map((f) => [f, data[f] || ''])));
       })
-      .catch(() => setLoadError('Could not load your profile. Please refresh the page.'));
+      .catch(() => !ignore && setLoadError('Could not load your profile. Please refresh the page.'));
+    return () => { ignore = true; };
   }, []);
 
   if (loadError) return <p className="py-20 text-center text-sm text-red-800">{loadError}</p>;

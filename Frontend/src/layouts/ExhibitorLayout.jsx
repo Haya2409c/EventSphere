@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { exploreSection } from './exploreNav';
 
@@ -40,7 +40,7 @@ const navSections = [
 
 const ExhibitorLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { user, logout } = useAuth();
+  const { user, logout, refreshUser } = useAuth();
   const contentRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
@@ -53,6 +53,13 @@ const ExhibitorLayout = () => {
   useEffect(() => {
     scrollContentToTop();
   }, [location.pathname, scrollContentToTop]);
+
+  // Get the latest approval status (saved login data is old after an admin approves)
+  useEffect(() => {
+    refreshUser().then((allowed) => {
+      if (!allowed) navigate('/login');
+    });
+  }, [refreshUser, navigate]);
 
   const handleNavigationClick = () => {
     setSidebarOpen(false);
@@ -172,7 +179,7 @@ const ExhibitorLayout = () => {
                 <div className="mt-1 flex min-w-0 items-baseline gap-2">
                   <h1 className="truncate text-lg font-semibold tracking-tight text-[#192334] sm:text-xl">
                     <span className="mr-1.5 text-sm font-medium text-[#687078] sm:text-base">Welcome back,</span>
-                    {user?.name || 'TechNova Solutions'}
+                    {user?.name || 'Exhibitor'}
                   </h1>
                 </div>
               </div>
@@ -191,11 +198,11 @@ const ExhibitorLayout = () => {
 
               <div className="flex items-center gap-2 rounded-2xl border border-[#e6e5e0] bg-white/90 py-1 pl-1 pr-2.5 shadow-sm sm:pr-3">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#192334] text-sm font-bold text-[#e2bd82] ring-1 ring-[#e2bd82]/20">
-                  {(user?.name || 'T').charAt(0).toUpperCase()}
+                  {(user?.name || 'E').charAt(0).toUpperCase()}
                 </div>
                 <div className="hidden min-w-0 sm:block">
                   <p className="max-w-[10rem] truncate text-xs font-semibold text-[#192334]">
-                    {user?.name || 'TechNova Solutions'}
+                    {user?.name || 'Exhibitor'}
                   </p>
                   <p className="text-[11px] font-medium text-[#687078]">Exhibitor account</p>
                 </div>
@@ -205,6 +212,20 @@ const ExhibitorLayout = () => {
         </header>
 
         <main className="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto">
+          {user && !user.isApproved && (
+            <div role="status" className="mb-6 flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+              <p>
+                <span aria-hidden="true">⏳ </span>
+                <strong className="font-semibold">Your account is under review.</strong>{' '}
+                Complete your company profile now; booth booking unlocks after approval.
+              </p>
+              {location.pathname !== '/exhibitor/profile' && (
+                <Link to="/exhibitor/profile" className="shrink-0 rounded-xl bg-[#192334] px-4 py-2 text-center text-xs font-semibold text-[#e2bd82] transition hover:bg-[#24324a]">
+                  Complete profile →
+                </Link>
+              )}
+            </div>
+          )}
           <Outlet />
         </main>
       </div>

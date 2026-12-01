@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../api/axios';
+import { useAuth } from '../context/AuthContext';
 import BoothFloorPlan from '../components/BoothFloorPlan';
 import { formatDateRange, todayISO } from '../utils/dates';
 
@@ -92,6 +94,7 @@ const BoothDetailsEditor = ({ booth, onSaved }) => {
 };
 
 const BoothManagement = () => {
+  const { user } = useAuth();
   const [myBooths, setMyBooths] = useState([]);
   const [expos, setExpos] = useState([]);
   const [expoId, setExpoId] = useState('');
@@ -164,6 +167,19 @@ const BoothManagement = () => {
 
   // Button under the selected booth on the floor plan
   const renderAction = (booth) => {
+    if (booth.status === 'available' && !user?.isApproved) {
+      return (
+        <div className="space-y-2">
+          <button type="button" disabled aria-describedby="locked-help" title="Booth booking unlocks after an admin approves your account"
+            className="w-full cursor-not-allowed rounded-lg bg-[#E2E8F0] py-3 font-semibold text-[#475569]">
+            🔒 Unlocks after approval
+          </button>
+          <p id="locked-help" className="text-xs text-[#525b65]">
+            An admin needs to approve your account first. You can complete your <Link to="/exhibitor/profile" className="font-semibold text-[#4338b8] underline">company profile</Link> meanwhile.
+          </p>
+        </div>
+      );
+    }
     if (booth.status !== 'available') {
       return (
         <button type="button" disabled className="w-full cursor-not-allowed rounded-lg bg-[#E2E8F0] py-3 font-semibold text-[#64748B]">
