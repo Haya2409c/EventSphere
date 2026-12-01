@@ -19,6 +19,7 @@ import ExhibitorDashboard from './pages/ExhibitorDashboard';
 import CompanyProfile from './pages/CompanyProfile';
 import BoothManagement from './pages/BoothManagement';
 import Messages from './pages/Messages';
+import Feedback from './pages/Feedback';
 import AttendeeLayout from './layouts/AttendeeLayout';
 import AttendeePasses from './pages/AttendeePasses';
 import AttendeeSchedule from './pages/AttendeeSchedule';
@@ -65,6 +66,7 @@ function App() {
   <Route path="profile" element={<CompanyProfile />} />
   <Route path="booths" element={<BoothManagement />} />
   <Route path="messages" element={<Messages />} />
+  <Route path="feedback" element={<Feedback />} />
   </Route>
 
         {/* Attendee Routes (protected, attendee role) */}
@@ -80,6 +82,7 @@ function App() {
           <Route path="schedule" element={<AttendeeSchedule />} />
           <Route path="floor-map" element={<AttendeeFloorMap />} />
           <Route path="messages" element={<Messages />} />
+          <Route path="feedback" element={<Feedback />} />
         </Route>
 
 
