@@ -5,11 +5,20 @@ Both come in the free **MongoDB Database Tools**.
 
 ## 1. Install MongoDB Database Tools (once)
 
-**Ubuntu / WSL**
+**Ubuntu / WSL** (the Ubuntu 24.04 build also works on newer Ubuntu)
 ```bash
-sudo apt install ./mongodb-database-tools-*.deb
+cd ~
+curl -LO https://fastdl.mongodb.org/tools/db/mongodb-database-tools-ubuntu2404-x86_64-100.20.1.deb
+sudo apt install ./mongodb-database-tools-ubuntu2404-x86_64-100.20.1.deb
 ```
-Download the `.deb` file first from https://www.mongodb.com/try/download/database-tools (pick your Ubuntu version).
+Newer versions are on https://www.mongodb.com/try/download/database-tools.
+
+No sudo? Unpack the same file into your home folder instead:
+```bash
+mkdir -p ~/.local/mongotools ~/.local/bin
+dpkg-deb -x mongodb-database-tools-ubuntu2404-x86_64-100.20.1.deb ~/.local/mongotools
+ln -sf ~/.local/mongotools/usr/bin/mongo{dump,restore} ~/.local/bin/
+```
 
 **Windows** — download the `.msi` from the same page and install it.
 
