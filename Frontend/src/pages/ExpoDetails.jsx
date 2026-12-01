@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import api from '../api/axios';
+import usePolling from '../hooks/usePolling';
 import { useAuth } from '../context/AuthContext';
 import Footer from '../components/Footer';
 import ScrollReveal from '../components/ScrollReveal';
@@ -25,8 +26,9 @@ const ExpoDetails = () => {
 
   const isAttendee = user?.role === 'attendee';
 
-  // Load the expo, its sessions and its booths together
-  useEffect(() => {
+  // Load the expo, its sessions and its booths together.
+  // quiet = a background refresh: on error keep what we show.
+  const load = useCallback((quiet) =>
     Promise.all([
       api.get(`/expos/${id}`),
       api.get('/sessions', { params: { expoId: id } }),
@@ -38,8 +40,18 @@ const ExpoDetails = () => {
         setBooths(boothRes.data);
         setStatus('ready');
       })
-      .catch(() => setStatus('error'));
-  }, [id]);
+      .catch(() => {
+        if (!quiet) setStatus('error');
+      }), [id]);
+
+  useEffect(() => {
+    load(false);
+  }, [load]);
+
+  // Refresh every 15 s (attendee count, booth status, sessions)
+  usePolling(() => {
+    if (status === 'ready') load(true);
+  });
 
   // Does this attendee already have a pass for this expo?
   useEffect(() => {

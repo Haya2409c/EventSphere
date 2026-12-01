@@ -3,6 +3,7 @@ import ScrollReveal from '../components/ScrollReveal';
 import Modal from '../components/Modal';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
+import usePolling from '../hooks/usePolling';
 
 const POLL_MS = 15000;
 const ROLE_LABEL = { admin: 'Organizer', exhibitor: 'Exhibitor', attendee: 'Attendee' };
@@ -83,16 +84,16 @@ const Messages = () => {
     }
   }, []);
 
-  // First load + polling every 15 s (skipped while the tab is hidden)
+  // First load
   useEffect(() => {
     loadThreads();
-    const id = setInterval(() => {
-      if (document.hidden) return;
-      loadThreads();
-      if (activeIdRef.current) loadChat(activeIdRef.current, { quiet: true });
-    }, POLL_MS);
-    return () => clearInterval(id);
-  }, [loadThreads, loadChat]);
+  }, [loadThreads]);
+
+  // Polling every 15 s (skipped while the tab is hidden)
+  usePolling(() => {
+    loadThreads();
+    if (activeIdRef.current) loadChat(activeIdRef.current, { quiet: true });
+  }, POLL_MS);
 
   // On desktop, open the newest conversation once the list arrives
   useEffect(() => {

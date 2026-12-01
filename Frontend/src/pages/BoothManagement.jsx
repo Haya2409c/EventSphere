@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import StatCard from '../components/StatCard';
 import api from '../api/axios';
+import usePolling from '../hooks/usePolling';
 import { useAuth } from '../context/AuthContext';
 import BoothFloorPlan from '../components/BoothFloorPlan';
 import { formatDateRange, todayISO } from '../utils/dates';
@@ -105,6 +106,7 @@ const BoothManagement = () => {
   const [requesting, setRequesting] = useState(false);
   const [error, setError] = useState('');
   const [toast, setToast] = useState('');
+  const expoIdRef = useRef(''); // shown expo, read by the polling callback
 
   // My booths + expos that haven't ended yet
   useEffect(() => {
@@ -124,11 +126,27 @@ const BoothManagement = () => {
 
   // Booths of the chosen expo
   useEffect(() => {
+    expoIdRef.current = expoId;
     if (!expoId) return;
     api.get(`/booths/expo/${expoId}`)
       .then(({ data }) => setBooths(data))
       .catch(() => setError('Could not load the floor plan.'));
   }, [expoId]);
+
+  // Every 15 s: refresh my booth statuses + the floor plan (errors ignored, next tick tries again).
+  // Skipped while a request is being sent.
+  usePolling(() => {
+    if (status !== 'ready' || requesting) return;
+    api.get('/booths/mine').then(({ data }) => setMyBooths(data)).catch(() => {});
+    if (expoId) {
+      const shown = expoId;
+      api.get(`/booths/expo/${shown}`)
+        .then(({ data }) => {
+          if (expoIdRef.current === shown) setBooths(data); // user may have switched expo meanwhile
+        })
+        .catch(() => {});
+    }
+  });
 
   const showToast = (msg) => {
     setToast(msg);

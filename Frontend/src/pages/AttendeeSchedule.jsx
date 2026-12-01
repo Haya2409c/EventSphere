@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/axios';
 import { formatDate, sessionStart } from '../utils/dates';
+import usePolling from '../hooks/usePolling';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -51,17 +52,30 @@ const AttendeeSchedule = () => {
   const [expoFilter, setExpoFilter] = useState('all');
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState('');
-  const [now] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
 
-  useEffect(() => {
+  // quiet = a background refresh: on error keep the old lists
+  const load = (quiet) =>
     Promise.all([api.get('/sessions'), api.get('/attendee/my-schedule')])
       .then(([all, mine]) => {
         setSessions(all.data);
         setBookmarkedIds(mine.data.mySessions.map((s) => s._id));
+        setNow(Date.now());
         setStatus('ready');
       })
-      .catch(() => setStatus('error'));
+      .catch(() => {
+        if (!quiet) setStatus('error');
+      });
+
+  useEffect(() => {
+    load(false);
   }, []);
+
+  // Refresh every 15 s (new sessions, time changes, "starting in 24h" list).
+  // Skip while a bookmark click is in flight so it can't be overwritten.
+  usePolling(() => {
+    if (!busyId) load(true);
+  });
 
   const toggleBookmark = async (session) => {
     const isBookmarked = bookmarkedIds.includes(session._id);
