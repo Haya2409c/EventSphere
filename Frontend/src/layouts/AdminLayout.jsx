@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { exploreSection } from './exploreNav';
 
 const navSections = [
   {
@@ -32,8 +33,14 @@ const navSections = [
         label: 'Event Schedule',
         icon: 'M8 2v4 M16 2v4 M3 10h18 M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
       },
+      {
+        to: '/admin/messages',
+        label: 'Messages',
+        icon: 'M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z',
+      },
     ],
   },
+  exploreSection,
 ];
 
 const AdminLayout = () => {
@@ -65,7 +72,7 @@ const AdminLayout = () => {
   const displayName = user?.name || 'Admin';
 
   return (
-    <div className="flex min-h-screen bg-[#f7f7f5] font-sans text-[#192334] lg:h-screen lg:overflow-hidden">
+    <div className="flex min-h-screen bg-[#F1F5F9] font-sans text-[#192334] lg:h-screen lg:overflow-hidden">
       {/* Mobile Backdrop */}
       {sidebarOpen && (
         <button
@@ -87,7 +94,7 @@ const AdminLayout = () => {
             <img
               src="/footer-logo-transparent.png"
               alt="EventSphere"
-              className="h-10 w-32 object-contain drop-shadow-[0_2px_5px_rgba(147,112,219,0.55)]"
+              className="h-10 w-32 object-contain"
             />
             <span className="rounded-full border border-[#e2bd82]/40 bg-[#e2bd82]/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#e2bd82]">
               Admin
@@ -155,7 +162,7 @@ const AdminLayout = () => {
 
       {/* Main Content */}
       <div ref={contentRef} className="flex min-w-0 flex-1 flex-col lg:h-screen lg:overflow-y-auto">
-        <header className="sticky top-0 z-20 border-b border-[#e6e5e0]/80 bg-[#f7f7f5]/85 px-4 py-3 backdrop-blur-md sm:px-8">
+        <header className="sticky top-0 z-20 border-b border-[#e6e5e0]/80 bg-[#F1F5F9]/85 px-4 py-3 backdrop-blur-md sm:px-8">
           <div className="flex min-h-[3.5rem] items-center justify-between gap-3 sm:gap-4">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <button

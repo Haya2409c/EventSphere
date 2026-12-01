@@ -1,979 +1,445 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import StatCard from '../components/StatCard';
+import api from '../api/axios';
+import { formatDateRange, todayISO } from '../utils/dates';
+import Modal from '../components/Modal';
 
-const initialExpos = [
-  {
-    id: 'exp-1',
-    name: 'Global Tech & AI Summit 2026',
-    tagline: 'Enterprise cloud, autonomous systems, and next-gen developer infrastructure.',
-    category: 'Technology & AI',
-    banner: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=900&q=80',
-    startDate: '2026-12-12',
-    endDate: '2026-12-14',
-    venue: 'Expo Center Karachi • Halls A–C',
-    city: 'Karachi',
-    halls: 'Hall A (Main), Hall B (AI Lab), Hall C (Startups)',
-    boothCount: 120,
-    registered: 3420,
-    capacity: 4000,
-    passTiers: 'General ($49), VIP Lounge ($199), Exhibitor Booth ($1,400)',
-    status: 'Live',
-  },
-  {
-    id: 'exp-2',
-    name: 'FinTech & Digital Commerce Expo',
-    tagline: 'Payments, open banking APIs, and cross-border retail innovation.',
-    category: 'Finance & Retail',
-    banner: 'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&w=900&q=80',
-    startDate: '2027-01-20',
-    endDate: '2027-01-22',
-    venue: 'Convention Plaza • Grand Pavilion',
-    city: 'Lahore',
-    halls: 'Grand Pavilion, North Wing',
-    boothCount: 85,
-    registered: 1850,
-    capacity: 2500,
-    passTiers: 'Visitor Pass ($35), Executive Pass ($150)',
-    status: 'Upcoming',
-  },
-  {
-    id: 'exp-3',
-    name: 'Sustainable Design & Architecture Week',
-    tagline: 'Eco-materials, modular urban spaces, and smart living showcases.',
-    category: 'Design & Architecture',
-    banner: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=80',
-    startDate: '2027-03-08',
-    endDate: '2027-03-10',
-    venue: 'Arts & Design Atrium',
-    city: 'Islamabad',
-    halls: 'Atrium Hall 1, Gallery Hall 2',
-    boothCount: 60,
-    registered: 0,
-    capacity: 1800,
-    passTiers: 'Standard ($25), Studio Pass ($95)',
-    status: 'Draft',
-  },
-  {
-    id: 'exp-4',
-    name: 'CloudNative & DevOps Con 2026',
-    tagline: 'Kubernetes, platform engineering, and observability workshops.',
-    category: 'Software Engineering',
-    banner: 'https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=900&q=80',
-    startDate: '2026-09-14',
-    endDate: '2026-09-16',
-    venue: 'Tech Park Auditorium',
-    city: 'Karachi',
-    halls: 'Main Arena, Workshop Rooms 1–4',
-    boothCount: 70,
-    registered: 2190,
-    capacity: 2200,
-    passTiers: 'Developer ($40), Team Bundle ($290)',
-    status: 'Completed',
-  },
-];
+const emptyExpo = { title: '', description: '', theme: '', location: '', startDate: '', endDate: '' };
+const emptyBooth = { boothNumber: '', floorSection: '', size: '10x10 ft' };
 
 const statusStyles = {
-  Draft: 'bg-[#f3f0e9] text-[#7a5f35] border-[#dfd5c3]',
-  Published: 'bg-[#eef1f8] text-[#192334] border-[#cbd5e1]',
-  Upcoming: 'bg-[#5145CD]/10 text-[#5145CD] border-[#5145CD]/30',
+  Upcoming: 'bg-[#5145CD]/10 text-[#4338b8] border-[#5145CD]/30',
   Live: 'bg-[#edf3ed] text-[#2f573b] border-[#b7d4bf]',
-  Completed: 'bg-slate-100 text-slate-700 border-slate-300',
-  Archived: 'bg-amber-50 text-amber-800 border-amber-200',
+  Past: 'bg-slate-100 text-slate-700 border-slate-300',
+};
+const boothStatusStyles = {
+  available: 'bg-[#5145CD]/10 text-[#4338b8]',
+  pending: 'bg-amber-50 text-amber-800',
+  booked: 'bg-slate-100 text-slate-700',
 };
 
-const wizardSteps = [
-  'Basic Details',
-  'Date & Venue',
-  'Halls & Capacity',
-  'Registration & Passes',
-  'Review & Publish',
-];
+const inputClass =
+  'w-full rounded-xl border border-[#e6e5e0] bg-[#fafaf8] px-3.5 py-2.5 text-sm text-[#192334] placeholder:text-[#687078] outline-none focus:border-[#192334] focus:bg-white';
 
-const emptyForm = {
-  id: null,
-  name: '',
-  tagline: '',
-  category: 'Technology & AI',
-  banner: '',
-  startDate: '',
-  endDate: '',
-  venue: '',
-  city: '',
-  halls: '',
-  boothCount: 50,
-  registered: 0,
-  capacity: 1500,
-  passTiers: 'General Pass ($39), VIP Pass ($149)',
-  status: 'Draft',
+const errorMessage = (err, fallback) => err.response?.data?.message || fallback;
+
+// Expo status from its dates
+const expoStatus = (expo, today) => {
+  if (expo.startDate > today) return 'Upcoming';
+  if ((expo.endDate || expo.startDate) < today) return 'Past';
+  return 'Live';
+};
+
+const Field = ({ label, children }) => (
+  <label className="block space-y-1.5">
+    <span className="text-xs font-semibold text-[#192334]">{label}</span>
+    {children}
+  </label>
+);
+
+// Booth list + add/edit/delete for one expo
+const BoothManager = ({ expo }) => {
+  const [booths, setBooths] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [form, setForm] = useState(emptyBooth);
+  const [editingId, setEditingId] = useState(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    api.get(`/booths/expo/${expo._id}`)
+      .then(({ data }) => setBooths(data))
+      .catch(() => setError('Could not load booths.'))
+      .finally(() => setLoading(false));
+  }, [expo._id]);
+
+  const resetForm = () => {
+    setForm(emptyBooth);
+    setEditingId(null);
+  };
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    if (!form.boothNumber.trim()) {
+      setError('Booth number is required.');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    try {
+      if (editingId) {
+        const { data } = await api.put(`/booths/${editingId}`, form);
+        // keep the populated exhibitor from the list
+        setBooths((list) => list.map((b) => (b._id === editingId ? { ...data, exhibitor: b.exhibitor } : b)));
+      } else {
+        const { data } = await api.post('/booths', { ...form, expo: expo._id });
+        setBooths((list) => [...list, data]);
+      }
+      resetForm();
+    } catch (err) {
+      setError(errorMessage(err, 'Could not save the booth.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (id) => {
+    setError('');
+    try {
+      await api.delete(`/booths/${id}`);
+      setBooths((list) => list.filter((b) => b._id !== id));
+      if (editingId === id) resetForm();
+    } catch (err) {
+      setError(errorMessage(err, 'Could not delete the booth.'));
+    } finally {
+      setConfirmDeleteId(null);
+    }
+  };
+
+  const startEdit = (booth) => {
+    setEditingId(booth._id);
+    setForm({ boothNumber: booth.boothNumber, floorSection: booth.floorSection, size: booth.size });
+    setError('');
+  };
+
+  return (
+    <div className="space-y-5">
+      <form onSubmit={handleSave} className="rounded-xl border border-[#e6e5e0] bg-[#fafaf8] p-4">
+        <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#7a5f35]">
+          {editingId ? `Edit booth ${booths.find((b) => b._id === editingId)?.boothNumber}` : 'Add a booth'}
+        </p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1.4fr_1fr_auto] sm:items-end">
+          <Field label="Booth number *">
+            <input className={inputClass} value={form.boothNumber} placeholder="A1"
+              onChange={(e) => setForm({ ...form, boothNumber: e.target.value })} />
+          </Field>
+          <Field label="Floor section">
+            <input className={inputClass} value={form.floorSection} placeholder="Hall A"
+              onChange={(e) => setForm({ ...form, floorSection: e.target.value })} />
+          </Field>
+          <Field label="Size">
+            <input className={inputClass} value={form.size} placeholder="10x10 ft"
+              onChange={(e) => setForm({ ...form, size: e.target.value })} />
+          </Field>
+          <div className="flex gap-2">
+            <button type="submit" disabled={saving}
+              className="rounded-xl bg-[#192334] px-4 py-2.5 text-xs font-semibold text-[#e2bd82] hover:bg-[#24324a] disabled:opacity-60">
+              {editingId ? 'Save' : '+ Add'}
+            </button>
+            {editingId && (
+              <button type="button" onClick={resetForm}
+                className="rounded-xl border border-[#e6e5e0] bg-white px-3 py-2.5 text-xs font-semibold text-[#192334]">
+                Cancel
+              </button>
+            )}
+          </div>
+        </div>
+      </form>
+
+      {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-800">{error}</p>}
+
+      {loading ? (
+        <p className="text-sm text-[#525b65]">Loading booths…</p>
+      ) : booths.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-[#c9bea9] px-4 py-8 text-center text-sm text-[#525b65]">
+          No booths yet. Add the first one above.
+        </p>
+      ) : (
+        <ul className="divide-y divide-[#efefeb] rounded-xl border border-[#e6e5e0]">
+          {booths.map((booth) => (
+            <li key={booth._id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-[#192334]">
+                  {booth.boothNumber}
+                  <span className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${boothStatusStyles[booth.status]}`}>
+                    {booth.status}
+                  </span>
+                </p>
+                <p className="text-xs text-[#525b65]">
+                  {booth.floorSection} · {booth.size}
+                  {booth.exhibitor && <> · {booth.exhibitor.companyName || booth.exhibitor.name}</>}
+                </p>
+              </div>
+              <div className="flex shrink-0 gap-2">
+                {confirmDeleteId === booth._id ? (
+                  <>
+                    <button type="button" onClick={() => handleDelete(booth._id)}
+                      className="rounded-lg bg-red-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-800">
+                      Yes, delete
+                    </button>
+                    <button type="button" onClick={() => setConfirmDeleteId(null)}
+                      className="rounded-lg border border-[#e6e5e0] px-3 py-1.5 text-xs font-semibold text-[#192334]">
+                      Keep
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button type="button" onClick={() => startEdit(booth)}
+                      className="rounded-lg border border-[#e6e5e0] px-3 py-1.5 text-xs font-semibold text-[#192334] hover:border-[#192334]">
+                      Edit
+                    </button>
+                    <button type="button" onClick={() => setConfirmDeleteId(booth._id)}
+                      className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-800 hover:bg-red-50">
+                      Delete
+                    </button>
+                  </>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-xs text-[#525b65]">
+        Approving booth requests and assigning exhibitors is on the <Link to="/admin/exhibitors" className="font-semibold text-[#5145CD] hover:underline">Exhibitor Approvals</Link> page.
+      </p>
+    </div>
+  );
 };
 
 const ManageExpos = () => {
-  const [expos, setExpos] = useState(initialExpos);
+  const [expos, setExpos] = useState([]);
+  const [status, setStatus] = useState('loading'); // loading | ready | error
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All');
-  const [yearFilter, setYearFilter] = useState('All');
-  const [viewMode, setViewMode] = useState('cards'); // 'cards' | 'table'
-
-  // Wizard Modal State
-  const [wizardOpen, setWizardOpen] = useState(false);
-  const [currentStep, setCurrentStep] = useState(0);
-  const [formData, setFormData] = useState(emptyForm);
-
-  // Preview & Delete Modals
-  const [previewExpo, setPreviewExpo] = useState(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [form, setForm] = useState(emptyExpo);
+  const [editingId, setEditingId] = useState(null);
+  const [formError, setFormError] = useState('');
+  const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [boothExpo, setBoothExpo] = useState(null);
   const [toast, setToast] = useState('');
+
+  const today = todayISO();
+
+  useEffect(() => {
+    api.get('/expos')
+      .then(({ data }) => {
+        setExpos(data);
+        setStatus('ready');
+      })
+      .catch(() => setStatus('error'));
+  }, []);
 
   const showToast = (msg) => {
     setToast(msg);
-    setTimeout(() => setToast(''), 3200);
+    setTimeout(() => setToast(''), 3000);
   };
 
-  // Summary Counts
-  const stats = useMemo(() => {
-    const total = expos.length;
-    const published = expos.filter((e) =>
-      ['Published', 'Upcoming', 'Live'].includes(e.status)
-    ).length;
-    const draft = expos.filter((e) => e.status === 'Draft').length;
-    const completed = expos.filter((e) => e.status === 'Completed').length;
-    return { total, published, draft, completed };
-  }, [expos]);
+  const openCreate = () => {
+    setForm(emptyExpo);
+    setEditingId(null);
+    setFormError('');
+    setFormOpen(true);
+  };
 
-  // Filtered Expos
-  const filteredExpos = useMemo(() => {
-    return expos.filter((expo) => {
-      const matchesSearch =
-        expo.name.toLowerCase().includes(search.toLowerCase()) ||
-        expo.venue.toLowerCase().includes(search.toLowerCase());
-      const matchesStatus =
-        statusFilter === 'All' || expo.status === statusFilter;
-      const matchesYear =
-        yearFilter === 'All' || expo.startDate.startsWith(yearFilter);
-      return matchesSearch && matchesStatus && matchesYear;
+  const openEdit = (expo) => {
+    setForm({
+      title: expo.title, description: expo.description, theme: expo.theme,
+      location: expo.location, startDate: expo.startDate, endDate: expo.endDate,
     });
-  }, [expos, search, statusFilter, yearFilter]);
-
-  const openCreateWizard = () => {
-    setFormData(emptyForm);
-    setCurrentStep(0);
-    setWizardOpen(true);
+    setEditingId(expo._id);
+    setFormError('');
+    setFormOpen(true);
   };
 
-  const openEditWizard = (expo) => {
-    setFormData(expo);
-    setCurrentStep(0);
-    setWizardOpen(true);
-  };
-
-  const handleBannerUpload = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    setFormData((prev) => ({ ...prev, banner: url }));
-  };
-
-  const saveExpo = (targetStatus) => {
-    if (!formData.name.trim()) {
-      setCurrentStep(0);
+  const handleSave = async (e) => {
+    e.preventDefault();
+    const missing = Object.keys(emptyExpo).filter((key) => !String(form[key]).trim());
+    if (missing.length) {
+      setFormError('Please fill in all fields.');
       return;
     }
-
-    const finalRecord = {
-      ...formData,
-      status: targetStatus,
-      banner:
-        formData.banner ||
-        'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=900&q=80',
-    };
-
-    if (formData.id) {
-      setExpos((prev) =>
-        prev.map((item) => (item.id === formData.id ? finalRecord : item))
-      );
-      showToast(
-        targetStatus === 'Draft'
-          ? 'Changes saved to Draft'
-          : `Expo "${finalRecord.name}" updated & published`
-      );
-    } else {
-      setExpos((prev) => [{ ...finalRecord, id: `exp-${Date.now()}` }, ...prev]);
-      showToast(
-        targetStatus === 'Draft'
-          ? 'Expo saved as Draft'
-          : `Expo "${finalRecord.name}" published live`
-      );
+    if (form.endDate < form.startDate) {
+      setFormError('End date cannot be before start date.');
+      return;
     }
-
-    setWizardOpen(false);
+    setSaving(true);
+    setFormError('');
+    try {
+      if (editingId) {
+        const { data } = await api.put(`/expos/${editingId}`, form);
+        setExpos((list) => list.map((x) => (x._id === editingId
+          ? { ...x, ...data, attendeeCount: x.attendeeCount, createdBy: x.createdBy }
+          : x)));
+        showToast('Expo updated');
+      } else {
+        const { data } = await api.post('/expos', form);
+        setExpos((list) => [...list, { ...data, attendeeCount: 0 }]);
+        showToast('Expo created');
+      }
+      setFormOpen(false);
+    } catch (err) {
+      setFormError(errorMessage(err, 'Could not save the expo.'));
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleArchive = (id) => {
-    setExpos((prev) =>
-      prev.map((e) =>
-        e.id === id
-          ? { ...e, status: e.status === 'Archived' ? 'Draft' : 'Archived' }
-          : e
-      )
-    );
-    showToast('Expo archive status updated');
+  const handleDelete = async () => {
+    try {
+      const { data } = await api.delete(`/expos/${deleteTarget._id}`);
+      setExpos((list) => list.filter((x) => x._id !== deleteTarget._id));
+      showToast(`Expo deleted (with ${data.deletedBooths} booths, ${data.deletedSessions} sessions)`);
+    } catch (err) {
+      showToast(errorMessage(err, 'Could not delete the expo.'));
+    } finally {
+      setDeleteTarget(null);
+    }
   };
 
-  const confirmDelete = () => {
-    if (!deleteTarget) return;
-    setExpos((prev) => prev.filter((e) => e.id !== deleteTarget.id));
-    setDeleteTarget(null);
-    showToast('Expo permanently deleted');
-  };
+  const sorted = [...expos].sort((a, b) => a.startDate.localeCompare(b.startDate));
+  const q = search.trim().toLowerCase();
+  const filtered = sorted.filter((x) => `${x.title} ${x.location} ${x.theme}`.toLowerCase().includes(q));
 
-  const inputClass =
-    'w-full rounded-xl border border-[#e6e5e0] bg-[#fafaf8] px-3.5 py-2.5 text-sm text-[#192334] placeholder:text-[#687078] outline-none transition focus:border-[#192334] focus:bg-white focus:ring-3 focus:ring-[#192334]/10';
+  const stats = [
+    { label: 'Total Expos', value: expos.length, note: 'All expos in the system', icon: 'calendar', tone: 'indigo' },
+    { label: 'Upcoming', value: expos.filter((x) => expoStatus(x, today) === 'Upcoming').length, note: 'Not started yet', icon: 'clock', tone: 'sky' },
+    { label: 'Live Now', value: expos.filter((x) => expoStatus(x, today) === 'Live').length, note: 'Running today', icon: 'live', tone: 'emerald' },
+    { label: 'Registrations', value: expos.reduce((sum, x) => sum + (x.attendeeCount || 0), 0), note: 'Attendee passes, all expos', icon: 'ticket', tone: 'amber' },
+  ];
 
   return (
     <div className="space-y-6 pb-12 w-full min-w-0">
       {toast && (
-        <div
-          role="status"
-          className="fixed bottom-6 right-6 z-50 rounded-xl bg-[#192334] px-5 py-3 text-xs font-semibold text-[#e2bd82] shadow-xl border border-[#e2bd82]/30"
-        >
+        <div role="status" className="fixed bottom-6 right-6 z-50 rounded-xl border border-[#e2bd82]/30 bg-[#192334] px-5 py-3 text-xs font-semibold text-[#e2bd82] shadow-xl">
           ✓ {toast}
         </div>
       )}
 
-      {/* Top Editorial Header + Prominent Create Expo CTA */}
-      <div className="rounded-2xl bg-[#192334] px-6 py-5 text-white shadow-[0_12px_28px_rgba(25,35,52,0.12)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      {/* Header */}
+      <div className="rounded-2xl border border-l-4 border-[#C7D2FE] border-l-[#4F46E5] bg-[#EEF2FF] text-[#0F172A] px-6 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <span className="inline-block rounded-full border border-[#e2bd82]/35 bg-[#e2bd82]/10 px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#e2bd82]">
+          <span className="inline-block rounded-full border border-[#B45309]/30 bg-white px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#B45309]">
             Organizer Control Center
           </span>
           <h1 className="mt-2 text-2xl sm:text-3xl font-semibold tracking-tight">
-            Manage <span className="font-serif italic text-[#e2bd82]">Expos</span>
+            Manage <span className="font-serif italic text-[#B45309]">Expos</span>
           </h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-300">
-            Create, schedule, publish, and monitor capacity across all exhibitions from one place.
-          </p>
+          <p className="mt-1 text-xs sm:text-sm text-[#475569]">Create, edit and delete expos, and set up the booths on each floor plan.</p>
         </div>
-
-        <button
-          type="button"
-          onClick={openCreateWizard}
-          className="shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-[#e2bd82] px-5 py-3 text-xs sm:text-sm font-bold text-[#192334] shadow-md transition hover:bg-[#edd09f] focus:outline-none focus:ring-3 focus:ring-[#e2bd82]/40"
-        >
-          <span>+ Create Expo</span>
+        <button type="button" onClick={openCreate}
+          className="shrink-0 rounded-xl bg-[#192334] px-5 py-3 text-sm font-bold text-white shadow-md transition hover:bg-[#2b3d55]">
+          + Create Expo
         </button>
       </div>
 
-      {/* Top Summary Cards */}
+      {/* Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-2xl border border-white/10 bg-[#192334] p-5 text-white shadow-xs">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-            Total Expos
-          </p>
-          <p className="mt-2 text-2xl font-semibold text-white">{stats.total}</p>
-          <p className="mt-1 text-xs text-slate-300">All managed events</p>
-        </div>
-
-        <div className="rounded-2xl border border-white/10 bg-[#192334] p-5 text-white shadow-xs">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-            Published & Active
-          </p>
-          <p className="mt-2 text-2xl font-semibold text-[#e2bd82]">{stats.published}</p>
-          <p className="mt-1 text-xs text-slate-300">Live & upcoming listings</p>
-        </div>
-
-        <div className="rounded-2xl border border-white/10 bg-[#192334] p-5 text-white shadow-xs">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-            Drafts
-          </p>
-          <p className="mt-2 text-2xl font-semibold text-white">{stats.draft}</p>
-          <p className="mt-1 text-xs text-slate-300">Awaiting review & publish</p>
-        </div>
-
-        <div className="rounded-2xl border border-white/10 bg-[#192334] p-5 text-white shadow-xs">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-            Completed
-          </p>
-          <p className="mt-2 text-2xl font-semibold text-[#e2bd82]">{stats.completed}</p>
-          <p className="mt-1 text-xs text-slate-300">Wrapped exhibitions</p>
-        </div>
+        {stats.map((s) => <StatCard key={s.label} {...s} />)}
       </div>
 
-      {/* Search, Filters & View Toggle Bar */}
-      <div className="rounded-2xl border border-[#e6e5e0] bg-white p-4 shadow-[0_6px_22px_rgba(25,35,52,0.04)] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <div className="flex flex-1 flex-col sm:flex-row gap-3 min-w-0">
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by expo name or venue..."
-            className="flex-1 min-w-0 rounded-xl border border-[#e6e5e0] bg-[#fafaf8] px-3.5 py-2 text-xs sm:text-sm text-[#192334] placeholder:text-[#687078] outline-none focus:border-[#192334] focus:bg-white"
-          />
-
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            aria-label="Filter by status"
-            className="rounded-xl border border-[#e6e5e0] bg-[#fafaf8] px-3.5 py-2 text-xs sm:text-sm font-medium text-[#192334] outline-none focus:border-[#192334]"
-          >
-            <option value="All">Status: All</option>
-            <option value="Draft">Draft</option>
-            <option value="Published">Published</option>
-            <option value="Upcoming">Upcoming</option>
-            <option value="Live">Live</option>
-            <option value="Completed">Completed</option>
-            <option value="Archived">Archived</option>
-          </select>
-
-          <select
-            value={yearFilter}
-            onChange={(e) => setYearFilter(e.target.value)}
-            aria-label="Filter by year"
-            className="rounded-xl border border-[#e6e5e0] bg-[#fafaf8] px-3.5 py-2 text-xs sm:text-sm font-medium text-[#192334] outline-none focus:border-[#192334]"
-          >
-            <option value="All">Date: All Years</option>
-            <option value="2026">2026</option>
-            <option value="2027">2027</option>
-          </select>
-        </div>
-
-        {/* Cards vs Table Switcher */}
-        <div className="inline-flex self-start lg:self-auto rounded-xl border border-[#e6e5e0] bg-[#fafaf8] p-1">
-          <button
-            type="button"
-            onClick={() => setViewMode('cards')}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-              viewMode === 'cards'
-                ? 'bg-[#192334] text-[#e2bd82]'
-                : 'text-[#525b65] hover:text-[#192334]'
-            }`}
-          >
-            Cards
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('table')}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-              viewMode === 'table'
-                ? 'bg-[#192334] text-[#e2bd82]'
-                : 'text-[#525b65] hover:text-[#192334]'
-            }`}
-          >
-            Table
-          </button>
-        </div>
+      {/* Search */}
+      <div className="rounded-2xl border border-[#e6e5e0] bg-white p-4">
+        <input type="search" value={search} onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search by expo name, theme or venue..." aria-label="Search expos" className={inputClass} />
       </div>
 
-      {/* Empty State */}
-      {filteredExpos.length === 0 ? (
+      {/* List */}
+      {status === 'loading' ? (
+        <p className="py-14 text-center text-sm text-[#525b65]">Loading expos…</p>
+      ) : status === 'error' ? (
+        <p className="py-14 text-center text-sm text-red-800">Could not load expos. Please refresh the page.</p>
+      ) : filtered.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#c9bea9] bg-white py-14 px-6 text-center">
-          <p className="text-base font-semibold text-[#192334]">No expos match your filters</p>
-          <p className="mt-1 text-xs text-[#687078]">
-            Try clearing your search or create a new exhibition to get started.
-          </p>
-          <button
-            type="button"
-            onClick={openCreateWizard}
-            className="mt-4 rounded-xl bg-[#192334] px-4 py-2 text-xs font-semibold text-[#e2bd82]"
-          >
-            + Create New Expo
+          <p className="text-base font-semibold text-[#192334]">{expos.length ? 'No expos match your search' : 'No expos yet'}</p>
+          <button type="button" onClick={openCreate} className="mt-4 rounded-xl bg-[#192334] px-4 py-2 text-xs font-semibold text-[#e2bd82]">
+            + Create Expo
           </button>
         </div>
-      ) : viewMode === 'cards' ? (
-        /* CARDS VIEW */
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {filteredExpos.map((expo) => {
-            const fillPercent = Math.min(
-              100,
-              Math.round((expo.registered / (expo.capacity || 1)) * 100)
-            );
-
+      ) : (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          {filtered.map((expo) => {
+            const st = expoStatus(expo, today);
             return (
-              <div
-                key={expo.id}
-                className="rounded-2xl border border-[#e6e5e0] bg-white overflow-hidden shadow-[0_8px_24px_rgba(25,35,52,0.04)] flex flex-col justify-between transition hover:border-[#192334]/25"
-              >
+              <article key={expo._id} className="flex flex-col justify-between rounded-2xl border border-[#e6e5e0] bg-white p-5 transition hover:border-[#192334]/25">
                 <div>
-                  {/* Banner + Status Badge */}
-                  <div className="relative h-44 w-full bg-[#192334] overflow-hidden">
-                    <img
-                      src={expo.banner}
-                      alt={expo.name}
-                      className="h-full w-full object-cover opacity-90"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#192334]/80 via-transparent to-transparent" />
-                    <span
-                      className={`absolute top-3.5 right-3.5 rounded-full border px-3 py-1 text-[11px] font-semibold shadow-xs ${
-                        statusStyles[expo.status] || statusStyles.Draft
-                      }`}
-                    >
-                      {expo.status}
-                    </span>
-                    <span className="absolute bottom-3 left-4 rounded-lg bg-[#192334]/85 px-2.5 py-1 text-[11px] font-medium text-[#e2bd82]">
-                      {expo.startDate} → {expo.endDate}
-                    </span>
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#7a5f35]">{expo.theme}</p>
+                    <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${statusStyles[st]}`}>{st}</span>
                   </div>
-
-                  {/* Body Info */}
-                  <div className="p-5 space-y-4">
-                    <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#7a5f35]">
-                        {expo.category}
-                      </p>
-                      <h2 className="mt-1 text-lg font-semibold text-[#192334]">{expo.name}</h2>
-                      <p className="mt-1 text-xs text-[#525b65]">{expo.venue}</p>
-                    </div>
-
-                    {/* Capacity Bar */}
-                    <div>
-                      <div className="flex items-center justify-between text-xs mb-1.5">
-                        <span className="text-[#525b65] font-medium">Registered Attendees</span>
-                        <span className="font-semibold text-[#192334]">
-                          {expo.registered.toLocaleString()} / {expo.capacity.toLocaleString()} ({fillPercent}%)
-                        </span>
-                      </div>
-                      <div className="h-2 w-full rounded-full bg-[#efefeb] overflow-hidden">
-                        <div
-                          style={{ width: `${fillPercent}%` }}
-                          className="h-full rounded-full bg-[#192334]"
-                        />
-                      </div>
-                    </div>
+                  <h2 className="mt-1 text-lg font-semibold text-[#192334]">{expo.title}</h2>
+                  <p className="mt-1 line-clamp-2 text-sm text-[#525b65]">{expo.description}</p>
+                  <div className="mt-4 grid grid-cols-1 gap-2 rounded-xl border border-[#e6e5e0] bg-[#fafaf8] p-3 text-xs text-[#525b65] sm:grid-cols-3">
+                    <span>📅 {formatDateRange(expo.startDate, expo.endDate)}</span>
+                    <span>📍 {expo.location}</span>
+                    <span>👥 {expo.attendeeCount || 0} registered</span>
                   </div>
                 </div>
-
-                {/* Separated Action Footer */}
-                <div className="px-5 py-3.5 border-t border-[#efefeb] bg-[#fafaf8] flex flex-wrap items-center justify-between gap-2">
-                  {/* Primary Edit / Preview */}
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => openEditWizard(expo)}
-                      className="rounded-lg bg-[#192334] px-3.5 py-1.5 text-xs font-semibold text-[#e2bd82] transition hover:bg-[#24324a]"
-                    >
-                      Edit Expo
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPreviewExpo(expo)}
-                      className="rounded-lg border border-[#e6e5e0] bg-white px-3 py-1.5 text-xs font-semibold text-[#192334] transition hover:border-[#192334]"
-                    >
-                      Preview
-                    </button>
-                  </div>
-
-                  {/* Visually Separated Archive / Delete */}
-                  <div className="flex items-center gap-2 pl-2 border-l border-[#e6e5e0]">
-                    <button
-                      type="button"
-                      onClick={() => handleArchive(expo.id)}
-                      className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#687078] hover:bg-[#efefeb] hover:text-[#192334]"
-                    >
-                      {expo.status === 'Archived' ? 'Unarchive' : 'Archive'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeleteTarget(expo)}
-                      className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50"
-                    >
-                      Delete
-                    </button>
-                  </div>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button type="button" onClick={() => openEdit(expo)}
+                    className="rounded-xl bg-[#192334] px-4 py-2 text-xs font-semibold text-[#e2bd82] hover:bg-[#24324a]">Edit</button>
+                  <button type="button" onClick={() => setBoothExpo(expo)}
+                    className="rounded-xl border border-[#dfd5c3] bg-[#f3f0e9] px-4 py-2 text-xs font-semibold text-[#7a5f35] hover:bg-[#e2bd82]/30">Booths</button>
+                  <Link to={`/expos/${expo._id}`}
+                    className="rounded-xl border border-[#e6e5e0] px-4 py-2 text-xs font-semibold text-[#192334] hover:border-[#192334]">View page</Link>
+                  <button type="button" onClick={() => setDeleteTarget(expo)}
+                    className="rounded-xl border border-red-200 px-4 py-2 text-xs font-semibold text-red-800 hover:bg-red-50">Delete</button>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
-      ) : (
-        /* TABLE VIEW */
-        <div className="rounded-2xl border border-[#e6e5e0] bg-white shadow-[0_8px_24px_rgba(25,35,52,0.04)] overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[780px]">
-            <thead>
-              <tr className="border-b border-[#e6e5e0] bg-[#fafaf8] text-[11px] font-bold uppercase tracking-wider text-[#687078]">
-                <th className="py-3.5 px-5">Expo & Venue</th>
-                <th className="py-3.5 px-4">Dates</th>
-                <th className="py-3.5 px-4">Attendance</th>
-                <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-5 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#efefeb] text-sm">
-              {filteredExpos.map((expo) => (
-                <tr key={expo.id} className="hover:bg-[#fafaf8]/80 transition">
-                  <td className="py-4 px-5">
-                    <div className="flex items-center gap-3">
-                      <img
-                        src={expo.banner}
-                        alt=""
-                        className="h-11 w-16 rounded-lg object-cover border border-[#e6e5e0] shrink-0"
-                      />
-                      <div>
-                        <p className="font-semibold text-[#192334]">{expo.name}</p>
-                        <p className="text-xs text-[#687078]">{expo.venue}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-4 px-4 text-xs font-medium text-[#192334] whitespace-nowrap">
-                    {expo.startDate} – {expo.endDate}
-                  </td>
-                  <td className="py-4 px-4 text-xs text-[#192334] whitespace-nowrap">
-                    <span className="font-semibold">{expo.registered.toLocaleString()}</span> /{' '}
-                    {expo.capacity.toLocaleString()}
-                  </td>
-                  <td className="py-4 px-4 whitespace-nowrap">
-                    <span
-                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-                        statusStyles[expo.status] || statusStyles.Draft
-                      }`}
-                    >
-                      {expo.status}
-                    </span>
-                  </td>
-                  <td className="py-4 px-5 text-right whitespace-nowrap">
-                    <div className="inline-flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openEditWizard(expo)}
-                        className="rounded-lg bg-[#192334] px-3 py-1.5 text-xs font-semibold text-[#e2bd82]"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPreviewExpo(expo)}
-                        className="rounded-lg border border-[#e6e5e0] px-2.5 py-1.5 text-xs font-semibold text-[#192334]"
-                      >
-                        Preview
-                      </button>
-                      <span className="h-4 w-px bg-[#e6e5e0] mx-1" />
-                      <button
-                        type="button"
-                        onClick={() => handleArchive(expo.id)}
-                        className="text-xs font-medium text-[#687078] hover:text-[#192334]"
-                      >
-                        {expo.status === 'Archived' ? 'Restore' : 'Archive'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeleteTarget(expo)}
-                        className="text-xs font-semibold text-red-600 hover:underline ml-1"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
       )}
 
-      {/* MULTI-STEP CREATE / EDIT EXPO WIZARD MODAL */}
-      {wizardOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#192334]/65 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="w-full max-w-2xl rounded-2xl border border-[#e6e5e0] bg-white shadow-2xl overflow-hidden my-auto">
-            {/* Wizard Header + Progress Indicator */}
-            <div className="bg-[#192334] px-6 py-5 text-white">
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#e2bd82]">
-                    Step {currentStep + 1} of {wizardSteps.length}
-                  </span>
-                  <h2 className="text-lg font-semibold mt-0.5">
-                    {formData.id ? `Edit: ${formData.name}` : 'Create New Expo'}
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setWizardOpen(false)}
-                  className="rounded-lg bg-white/10 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-white/20"
-                >
-                  ✕
-                </button>
-              </div>
-
-              {/* Progress Stepper */}
-              <div className="mt-4 grid grid-cols-5 gap-1.5">
-                {wizardSteps.map((stepLabel, idx) => {
-                  const isDone = idx <= currentStep;
-                  return (
-                    <button
-                      key={stepLabel}
-                      type="button"
-                      onClick={() => setCurrentStep(idx)}
-                      className="text-left group"
-                    >
-                      <div
-                        className={`h-1.5 rounded-full transition-all ${
-                          isDone ? 'bg-[#e2bd82]' : 'bg-white/15'
-                        }`}
-                      />
-                      <span
-                        className={`mt-1.5 block text-[10px] font-medium truncate ${
-                          idx === currentStep ? 'text-[#e2bd82]' : 'text-slate-300'
-                        }`}
-                      >
-                        {idx + 1}. {stepLabel}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+      {/* Create / edit form */}
+      {formOpen && (
+        <Modal title={editingId ? 'Edit expo' : 'Create expo'} onClose={() => setFormOpen(false)}>
+          <form onSubmit={handleSave} className="space-y-4">
+            <Field label="Title *">
+              <input className={inputClass} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+            </Field>
+            <Field label="Description *">
+              <textarea rows={3} className={inputClass} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+            </Field>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Theme *">
+                <input className={inputClass} value={form.theme} placeholder="Technology" onChange={(e) => setForm({ ...form, theme: e.target.value })} />
+              </Field>
+              <Field label="Venue / location *">
+                <input className={inputClass} value={form.location} placeholder="Expo Centre, Karachi" onChange={(e) => setForm({ ...form, location: e.target.value })} />
+              </Field>
+              <Field label="Start date *">
+                <input type="date" className={inputClass} value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} />
+              </Field>
+              <Field label="End date *">
+                <input type="date" className={inputClass} value={form.endDate} min={form.startDate || undefined} onChange={(e) => setForm({ ...form, endDate: e.target.value })} />
+              </Field>
             </div>
-
-            {/* Step Body */}
-            <div className="p-6 space-y-4 min-h-[270px]">
-              {currentStep === 0 && (
-                <>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#192334] mb-1.5">
-                      Expo Name *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Future Health & BioTech Expo 2027"
-                      value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      className={inputClass}
-                    />
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-semibold text-[#192334] mb-1.5">
-                        Industry Category
-                      </label>
-                      <input
-                        type="text"
-                        value={formData.category}
-                        onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                        className={inputClass}
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-[#192334] mb-1.5">
-                        Cover Banner
-                      </label>
-                      <label className="flex cursor-pointer items-center justify-center rounded-xl border border-dashed border-[#c9bea9] bg-[#fafaf8] px-3.5 py-2.5 text-xs font-semibold text-[#192334] hover:border-[#192334]">
-                        {formData.banner ? '✓ Banner Selected (Change)' : 'Upload Banner Image'}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={handleBannerUpload}
-                          className="hidden"
-                        />
-                      </label>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#192334] mb-1.5">
-                      Short Description / Tagline
-                    </label>
-                    <textarea
-                      rows={3}
-                      placeholder="What makes this exhibition unmissable?"
-                      value={formData.tagline}
-                      onChange={(e) => setFormData({ ...formData, tagline: e.target.value })}
-                      className={inputClass}
-                    />
-                  </div>
-                </>
-              )}
-
-              {currentStep === 1 && (
-                <>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-semibold text-[#192334] mb-1.5">
-                        Start Date
-                      </label>
-                      <input
-                        type="date"
-                        value={formData.startDate}
-                        onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
-                        className={inputClass}
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-[#192334] mb-1.5">
-                        End Date
-                      </label>
-                      <input
-                        type="date"
-                        value={formData.endDate}
-                        onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
-                        className={inputClass}
-                      />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-semibold text-[#192334] mb-1.5">
-                        Venue Name
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="e.g. Expo Center Hall A–C"
-                        value={formData.venue}
-                        onChange={(e) => setFormData({ ...formData, venue: e.target.value })}
-                        className={inputClass}
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-[#192334] mb-1.5">
-                        City
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="e.g. Karachi"
-                        value={formData.city}
-                        onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                        className={inputClass}
-                      />
-                    </div>
-                  </div>
-                </>
-              )}
-
-              {currentStep === 2 && (
-                <>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#192334] mb-1.5">
-                      Exhibition Halls & Zones
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Hall A (Main Floor), Hall B (Startup Pavilion)"
-                      value={formData.halls}
-                      onChange={(e) => setFormData({ ...formData, halls: e.target.value })}
-                      className={inputClass}
-                    />
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-semibold text-[#192334] mb-1.5">
-                        Total Booth Slots
-                      </label>
-                      <input
-                        type="number"
-                        min={1}
-                        value={formData.boothCount}
-                        onChange={(e) =>
-                          setFormData({ ...formData, boothCount: Number(e.target.value) })
-                        }
-                        className={inputClass}
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-[#192334] mb-1.5">
-                        Max Attendee Capacity
-                      </label>
-                      <input
-                        type="number"
-                        min={10}
-                        value={formData.capacity}
-                        onChange={(e) =>
-                          setFormData({ ...formData, capacity: Number(e.target.value) })
-                        }
-                        className={inputClass}
-                      />
-                    </div>
-                  </div>
-                </>
-              )}
-
-              {currentStep === 3 && (
-                <>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#192334] mb-1.5">
-                      Pass Tiers & Pricing Summary
-                    </label>
-                    <textarea
-                      rows={3}
-                      placeholder="e.g. General Pass ($49), VIP Lounge ($199), Exhibitor Booth ($1,200)"
-                      value={formData.passTiers}
-                      onChange={(e) => setFormData({ ...formData, passTiers: e.target.value })}
-                      className={inputClass}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#192334] mb-1.5">
-                      Initial Lifecycle Status
-                    </label>
-                    <select
-                      value={formData.status}
-                      onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                      className={inputClass}
-                    >
-                      <option value="Draft">Draft</option>
-                      <option value="Published">Published</option>
-                      <option value="Upcoming">Upcoming</option>
-                      <option value="Live">Live</option>
-                      <option value="Completed">Completed</option>
-                    </select>
-                  </div>
-                </>
-              )}
-
-              {currentStep === 4 && (
-                <div className="rounded-2xl border border-[#e6e5e0] bg-[#fafaf8] p-5 space-y-3 text-xs">
-                  <div className="flex items-center justify-between border-b border-[#e6e5e0] pb-3">
-                    <div>
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#7a5f35]">
-                        Ready to Publish
-                      </p>
-                      <h3 className="text-base font-semibold text-[#192334] mt-0.5">
-                        {formData.name || 'Untitled Expo'}
-                      </h3>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setPreviewExpo(formData)}
-                      className="rounded-lg border border-[#192334] px-3 py-1.5 text-xs font-semibold text-[#192334] hover:bg-[#192334] hover:text-[#e2bd82] transition"
-                    >
-                      Preview Public Card
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[#525b65]">
-                    <p>
-                      <strong className="text-[#192334]">Dates:</strong>{' '}
-                      {formData.startDate || 'TBD'} → {formData.endDate || 'TBD'}
-                    </p>
-                    <p>
-                      <strong className="text-[#192334]">Venue:</strong>{' '}
-                      {formData.venue || 'TBD'}
-                    </p>
-                    <p>
-                      <strong className="text-[#192334]">Halls & Booths:</strong>{' '}
-                      {formData.boothCount} booths • {formData.halls || 'Standard Floor'}
-                    </p>
-                    <p>
-                      <strong className="text-[#192334]">Capacity:</strong>{' '}
-                      {formData.capacity.toLocaleString()} attendees
-                    </p>
-                  </div>
-                  <p className="text-[#525b65] pt-1">
-                    <strong className="text-[#192334]">Passes:</strong> {formData.passTiers}
-                  </p>
-                </div>
-              )}
+            {formError && <p role="alert" className="rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-800">{formError}</p>}
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setFormOpen(false)}
+                className="rounded-xl border border-[#e6e5e0] px-4 py-2.5 text-sm font-semibold text-[#192334]">Cancel</button>
+              <button type="submit" disabled={saving}
+                className="rounded-xl bg-[#192334] px-5 py-2.5 text-sm font-semibold text-[#e2bd82] hover:bg-[#24324a] disabled:opacity-60">
+                {saving ? 'Saving…' : editingId ? 'Save changes' : 'Create expo'}
+              </button>
             </div>
-
-            {/* Wizard Footer Controls */}
-            <div className="px-6 py-4 border-t border-[#e6e5e0] bg-[#fafaf8] flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                {currentStep > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setCurrentStep((s) => s - 1)}
-                    className="rounded-xl border border-[#e6e5e0] bg-white px-4 py-2 text-xs font-semibold text-[#192334]"
-                  >
-                    ← Back
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => saveExpo('Draft')}
-                  className="rounded-xl border border-[#dfd5c3] bg-[#f3f0e9] px-4 py-2 text-xs font-semibold text-[#7a5f35] hover:bg-[#e2bd82]/30"
-                >
-                  Save Draft
-                </button>
-              </div>
-
-              {currentStep < wizardSteps.length - 1 ? (
-                <button
-                  type="button"
-                  onClick={() => setCurrentStep((s) => s + 1)}
-                  className="rounded-xl bg-[#192334] px-5 py-2.5 text-xs font-semibold text-[#e2bd82] hover:bg-[#24324a]"
-                >
-                  Next: {wizardSteps[currentStep + 1]} →
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() =>
-                    saveExpo(
-                      formData.status === 'Draft' ? 'Published' : formData.status
-                    )
-                  }
-                  className="rounded-xl bg-[#192334] px-5 py-2.5 text-xs font-semibold text-[#e2bd82] hover:bg-[#24324a]"
-                >
-                  Publish Expo
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
+          </form>
+        </Modal>
       )}
 
-      {/* PUBLIC LISTING PREVIEW MODAL */}
-      {previewExpo && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#192334]/65 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-2xl border border-[#e2bd82]/50 bg-[#192334] text-white overflow-hidden shadow-2xl">
-            <div className="relative h-44 bg-slate-900">
-              <img
-                src={
-                  previewExpo.banner ||
-                  'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=900&q=80'
-                }
-                alt=""
-                className="h-full w-full object-cover opacity-85"
-              />
-              <span className="absolute top-3 left-3 rounded-full bg-[#192334]/90 border border-[#e2bd82]/40 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#e2bd82]">
-                Public Attendee Preview
-              </span>
-            </div>
-            <div className="p-6 space-y-3">
-              <p className="text-xs font-semibold text-[#e2bd82]">
-                {previewExpo.startDate || 'Date TBD'} • {previewExpo.venue || 'Venue TBD'}
-              </p>
-              <h3 className="text-xl font-semibold">{previewExpo.name || 'Untitled Expo'}</h3>
-              <p className="text-xs leading-relaxed text-slate-300">
-                {previewExpo.tagline || 'Exhibition details will appear here for attendees.'}
-              </p>
-              <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs text-slate-300">
-                <span>Capacity: {previewExpo.capacity?.toLocaleString()}</span>
-                <button
-                  type="button"
-                  onClick={() => setPreviewExpo(null)}
-                  className="rounded-xl bg-[#e2bd82] px-4 py-2 text-xs font-bold text-[#192334]"
-                >
-                  Close Preview
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* DELETE CONFIRMATION DIALOG */}
+      {/* Delete confirm */}
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#192334]/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-sm rounded-2xl border border-[#e6e5e0] bg-white p-6 shadow-xl">
-            <h3 className="text-base font-semibold text-[#192334]">
-              Delete "{deleteTarget.name}"?
-            </h3>
-            <p className="mt-2 text-xs leading-5 text-[#525b65]">
-              This will permanently remove the exhibition and its pass configurations. If you want to keep records, use <strong>Archive</strong> instead.
-            </p>
-            <div className="mt-5 flex justify-end gap-2.5">
-              <button
-                type="button"
-                onClick={() => setDeleteTarget(null)}
-                className="rounded-xl border border-[#e6e5e0] px-4 py-2 text-xs font-semibold text-[#192334]"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={confirmDelete}
-                className="rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700"
-              >
-                Delete Permanently
-              </button>
-            </div>
+        <Modal title="Delete expo?" onClose={() => setDeleteTarget(null)}>
+          <p className="text-sm text-[#192334]">
+            <strong>{deleteTarget.title}</strong> will be deleted, together with <strong>all its booths, sessions and feedback</strong>. This cannot be undone.
+          </p>
+          <div className="mt-6 flex justify-end gap-2">
+            <button type="button" onClick={() => setDeleteTarget(null)}
+              className="rounded-xl border border-[#e6e5e0] px-4 py-2.5 text-sm font-semibold text-[#192334]">Keep it</button>
+            <button type="button" onClick={handleDelete}
+              className="rounded-xl bg-red-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-800">Yes, delete</button>
           </div>
-        </div>
+        </Modal>
+      )}
+
+      {/* Booths of one expo */}
+      {boothExpo && (
+        <Modal title={`Booths — ${boothExpo.title}`} onClose={() => setBoothExpo(null)} wide>
+          <BoothManager expo={boothExpo} />
+        </Modal>
       )}
     </div>
   );

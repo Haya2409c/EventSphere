@@ -1,107 +1,124 @@
-import React, { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import api from '../api/axios';
+import usePolling from '../hooks/usePolling';
+import { useAuth } from '../context/AuthContext';
 import Footer from '../components/Footer';
 import ScrollReveal from '../components/ScrollReveal';
+import BoothFloorPlan from '../components/BoothFloorPlan';
+import { formatDate, formatDateRange } from '../utils/dates';
 
-const expoCatalog = {
-  1: {
-    title: 'Global Tech Summit 2026',
-    category: 'Technology',
-    date: 'Dec 12–14, 2026',
-    venue: 'Expo Center, Hall A',
-    boothsLeft: 8,
-    attendees: '2,400+',
-    summary:
-      'Three days of keynotes, live product showcases, and curated networking with cloud architects, AI founders, and enterprise leaders.',
-  },
-  2: {
-    title: 'Retail & E-Commerce Expo',
-    category: 'Retail',
-    date: 'Jan 05–07, 2027',
-    venue: 'Grand Venue, Hall 3',
-    boothsLeft: 14,
-    attendees: '1,850+',
-    summary:
-      'Explore omnichannel commerce, modern supply chains, and direct-to-consumer brand experiences under one roof.',
-  },
-  3: {
-    title: 'Creative Arts & Design Fair',
-    category: 'Design',
-    date: 'Jan 20–22, 2027',
-    venue: 'Art Space, Level 2',
-    boothsLeft: 5,
-    attendees: '1,200+',
-    summary:
-      'An editorial showcase of spatial design, brand systems, digital craft, and interactive installations.',
-  },
-  4: {
-    title: 'AI & Robotics Showcase',
-    category: 'Technology',
-    date: 'Feb 10–12, 2027',
-    venue: 'Tech Arena, Hall B',
-    boothsLeft: 3,
-    attendees: '1,600+',
-    summary:
-      'Discover practical AI, robotics, and automation through live demos, expert sessions, and hands-on showcases.',
-  },
-  5: {
-    title: 'Food & Hospitality Expo',
-    category: 'Hospitality',
-    date: 'Feb 24–26, 2027',
-    venue: 'Convention Hall 1',
-    boothsLeft: 11,
-    attendees: '2,100+',
-    summary:
-      'Meet the makers and hospitality teams shaping food experiences, catering, and service innovation.',
-  },
-};
-
-const speakers = [
-  { id: 1, initials: 'AK', name: 'Dr. Amina Khalid', role: 'VP of AI Systems, TechNova', topic: 'Autonomous Workflows at Scale' },
-  { id: 2, initials: 'MR', name: 'Marcus Reid', role: 'Design Director, PixelCraft', topic: 'Spatial Interfaces for Live Events' },
-  { id: 3, initials: 'ZS', name: 'Zainab Siddiqui', role: 'Founder, FinEdge Systems', topic: 'Frictionless Commerce in 2027' },
-];
-
-const scheduleByDay = {
-  'Day 1': [
-    { id: 's1', time: '09:30 AM', room: 'Main Auditorium', title: 'Opening Keynote: The Next Decade of Live Expos', speaker: 'Dr. Amina Khalid', tag: 'Keynote' },
-    { id: 's2', time: '11:30 AM', room: 'Hall A — Stage 2', title: 'Designing Interactive Show Floors That Convert', speaker: 'Marcus Reid', tag: 'Workshop' },
-    { id: 's3', time: '02:15 PM', room: 'Startup Lounge', title: 'Founder Pitch & Investor Q&A', speaker: 'Zainab Siddiqui', tag: 'Panel' },
-  ],
-  'Day 2': [
-    { id: 's4', time: '10:00 AM', room: 'Main Auditorium', title: 'Enterprise Security & Real-Time Event Analytics', speaker: 'Dr. Amina Khalid', tag: 'Keynote' },
-    { id: 's5', time: '01:00 PM', room: 'Hall A — Booth B2', title: 'Live Demo: Next-Gen Exhibitor Toolkits', speaker: 'Marcus Reid', tag: 'Showcase' },
-  ],
-  'Day 3': [
-    { id: 's6', time: '10:30 AM', room: 'Main Auditorium', title: 'Closing Fireside Chat & Expo Awards', speaker: 'All Speakers', tag: 'Awards' },
-  ],
-};
+const initialsOf = (name = '') =>
+  name.split(' ').filter(Boolean).slice(0, 2).map((word) => word[0].toUpperCase()).join('');
 
 const ExpoDetails = () => {
   const { id } = useParams();
-  const expo = expoCatalog[id] || expoCatalog[1];
+  const { user } = useAuth();
+  const navigate = useNavigate();
 
-  const [activeDay, setActiveDay] = useState('Day 1');
-  const [bookedSessions, setBookedSessions] = useState([]);
-  const [savedSessions, setSavedSessions] = useState([]);
-  const [passReserved, setPassReserved] = useState(false);
+  const [expo, setExpo] = useState(null);
+  const [sessions, setSessions] = useState([]);
+  const [booths, setBooths] = useState([]);
+  const [status, setStatus] = useState('loading'); // loading | ready | error
+  const [activeDay, setActiveDay] = useState(null);
+  const [isRegistered, setIsRegistered] = useState(false);
+  const [registerError, setRegisterError] = useState('');
 
-  const toggleBookSession = (sessionId) => {
-    setBookedSessions((prev) =>
-      prev.includes(sessionId) ? prev.filter((item) => item !== sessionId) : [...prev, sessionId]
-    );
+  const isAttendee = user?.role === 'attendee';
+
+  // Load the expo, its sessions and its booths together.
+  // quiet = a background refresh: on error keep what we show.
+  const load = useCallback((quiet) =>
+    Promise.all([
+      api.get(`/expos/${id}`),
+      api.get('/sessions', { params: { expoId: id } }),
+      api.get(`/booths/expo/${id}`),
+    ])
+      .then(([expoRes, sessionRes, boothRes]) => {
+        setExpo(expoRes.data);
+        setSessions(sessionRes.data);
+        setBooths(boothRes.data);
+        setStatus('ready');
+      })
+      .catch(() => {
+        if (!quiet) setStatus('error');
+      }), [id]);
+
+  useEffect(() => {
+    load(false);
+  }, [load]);
+
+  // Refresh every 15 s (attendee count, booth status, sessions)
+  usePolling(() => {
+    if (status === 'ready') load(true);
+  });
+
+  // Does this attendee already have a pass for this expo?
+  useEffect(() => {
+    if (!isAttendee) return;
+    api.get('/attendee/my-expos')
+      .then(({ data }) => setIsRegistered(data.some((item) => item._id === id)))
+      .catch(() => {});
+  }, [id, isAttendee]);
+
+  const handleRegister = async () => {
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+    setRegisterError('');
+    try {
+      await api.post(`/attendee/register-expo/${id}`);
+      setIsRegistered(true);
+    } catch (err) {
+      setRegisterError(err.response?.data?.message || 'Could not reserve your pass. Please try again.');
+    }
   };
 
-  const toggleSaveSession = (sessionId) => {
-    setSavedSessions((prev) =>
-      prev.includes(sessionId) ? prev.filter((item) => item !== sessionId) : [...prev, sessionId]
+  if (status !== 'ready') {
+    return (
+      <div className="flex min-h-screen flex-col justify-between bg-[#f7f7f5] pt-24 sm:pt-28">
+        <main className="mx-auto w-full max-w-7xl px-4 py-24 text-center sm:px-6 lg:px-8">
+          {status === 'loading' ? (
+            <p className="text-sm text-[#687078]">Loading expo…</p>
+          ) : (
+            <>
+              <p className="text-lg font-semibold text-[#192334]">Expo not found</p>
+              <p className="mt-2 text-sm text-[#687078]">It may have been removed, or the link is wrong.</p>
+              <Link to="/expos" className="mt-6 inline-block text-sm font-semibold text-[#5145CD] hover:underline">
+                ← Back to all expos
+              </Link>
+            </>
+          )}
+        </main>
+        <Footer />
+      </div>
     );
-  };
+  }
+
+  // Sessions grouped by date, sorted by date and start time
+  const sortedSessions = [...sessions].sort((a, b) =>
+    `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`)
+  );
+  const days = [...new Set(sortedSessions.map((session) => session.date))];
+  const currentDay = days.includes(activeDay) ? activeDay : days[0];
+
+  // One card per speaker (first session they host)
+  const speakers = [];
+  sortedSessions.forEach((session) => {
+    if (!speakers.some((s) => s.name === session.speakerName)) {
+      speakers.push({ name: session.speakerName, topic: session.topic, title: session.title });
+    }
+  });
+
+  const boothsLeft = booths.filter((booth) => booth.status === 'available').length;
+  const exhibitorBooths = booths.filter((booth) => booth.status === 'booked' && booth.exhibitor);
+  const titleWords = expo.title.split(' ');
 
   return (
     <div className="flex min-h-screen flex-col justify-between bg-[#f7f7f5] pt-24 sm:pt-28">
       <main className="mx-auto w-full max-w-7xl px-4 pb-24 sm:px-6 lg:px-8">
-        
+
         {/* Back Breadcrumb */}
         <div className="mb-6">
           <Link
@@ -122,38 +139,40 @@ const ExpoDetails = () => {
               <div className="max-w-2xl">
                 <p className="mb-4 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.22em] text-[#e2bd82]">
                   <span className="h-px w-8 bg-[#e2bd82]" />
-                  {expo.category} • Official Program
+                  {expo.theme} • Official Program
                 </p>
                 <h1 className="text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
-                  {expo.title.split(' ').slice(0, -1).join(' ')}{' '}
+                  {titleWords.slice(0, -1).join(' ')}{' '}
                   <span className="font-serif font-normal italic text-[#e2bd82]">
-                    {expo.title.split(' ').slice(-1)}
+                    {titleWords.slice(-1)}
                   </span>
                 </h1>
                 <p className="mt-5 max-w-xl text-sm leading-6 text-slate-300 sm:text-base">
-                  {expo.summary}
+                  {expo.description}
                 </p>
 
                 <div className="mt-7 flex flex-wrap gap-3 text-xs text-slate-200">
                   <span className="rounded-full border border-white/15 bg-white/5 px-4 py-2 backdrop-blur-sm">
-                    📅 {expo.date}
+                    📅 {formatDateRange(expo.startDate, expo.endDate)}
                   </span>
                   <span className="rounded-full border border-white/15 bg-white/5 px-4 py-2 backdrop-blur-sm">
-                    📍 {expo.venue}
+                    📍 {expo.location}
                   </span>
                   <span className="rounded-full border border-[#e2bd82]/40 bg-[#e2bd82]/10 px-4 py-2 text-[#e2bd82]">
-                    {expo.boothsLeft} booths remaining
+                    {boothsLeft} {boothsLeft === 1 ? 'booth' : 'booths'} remaining
                   </span>
                 </div>
               </div>
 
               <div className="flex gap-8 border-t border-white/15 pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
                 <div>
-                  <p className="text-3xl font-semibold tracking-tight">{expo.attendees}</p>
+                  <p className="text-3xl font-semibold tracking-tight">
+                    {String(expo.attendeeCount || 0).padStart(2, '0')}
+                  </p>
                   <p className="mt-1 text-xs uppercase tracking-[0.15em] text-slate-400">Attendees</p>
                 </div>
                 <div>
-                  <p className="text-3xl font-semibold tracking-tight">06</p>
+                  <p className="text-3xl font-semibold tracking-tight">{String(sessions.length).padStart(2, '0')}</p>
                   <p className="mt-1 text-xs uppercase tracking-[0.15em] text-slate-400">Live Sessions</p>
                 </div>
               </div>
@@ -163,180 +182,198 @@ const ExpoDetails = () => {
 
         {/* Main Content + Sticky Sidebar */}
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-3 lg:items-start">
-          
-          {/* Left Column (2/3): Speakers + Schedule */}
+
+          {/* Left Column (2/3): Speakers + Schedule + Exhibitors */}
           <div className="space-y-14 lg:col-span-2">
-            
+
             {/* Featured Speakers */}
-            <section>
-              <ScrollReveal y={24}>
-                <div className="mb-6 flex items-end justify-between">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#9a8058]">Keynote Voices</p>
+            {speakers.length > 0 && (
+              <section>
+                <ScrollReveal y={24}>
+                  <div className="mb-6">
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#80643a]">Keynote Voices</p>
                     <h2 className="mt-1 text-2xl font-semibold tracking-tight text-[#192334] sm:text-3xl">
                       Featured Speakers
                     </h2>
                   </div>
-                </div>
-              </ScrollReveal>
+                </ScrollReveal>
 
-              <ScrollReveal stagger={0.12} y={32} className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-                {speakers.map((speaker) => (
-                  <article
-                    key={speaker.id}
-                    className="group rounded-2xl border border-[#e6e5e0] bg-white p-5 transition duration-200 hover:-translate-y-1 hover:border-[#d2c8b7] hover:shadow-[0_14px_32px_rgba(25,35,52,0.07)]"
-                  >
-                    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[#f3f0e9] text-sm font-bold text-[#80643a] transition group-hover:bg-[#5145CD] group-hover:text-white">
-                      {speaker.initials}
-                    </div>
-                    <h3 className="text-base font-semibold text-[#192334]">{speaker.name}</h3>
-                    <p className="mt-0.5 text-xs text-[#737980]">{speaker.role}</p>
-                    <p className="mt-4 border-t border-[#efefeb] pt-3 text-xs font-medium text-[#475569]">
-                      “{speaker.topic}”
-                    </p>
-                  </article>
-                ))}
-              </ScrollReveal>
-            </section>
+                <ScrollReveal stagger={0.12} y={32} className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+                  {speakers.map((speaker) => (
+                    <article
+                      key={speaker.name}
+                      className="group rounded-2xl border border-[#e6e5e0] bg-white p-5 transition duration-200 hover:-translate-y-1 hover:border-[#d2c8b7] hover:shadow-[0_14px_32px_rgba(25,35,52,0.07)]"
+                    >
+                      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[#f3f0e9] text-sm font-bold text-[#80643a] transition group-hover:bg-[#5145CD] group-hover:text-white">
+                        {initialsOf(speaker.name)}
+                      </div>
+                      <h3 className="text-base font-semibold text-[#192334]">{speaker.name}</h3>
+                      <p className="mt-0.5 text-xs text-[#687078]">{speaker.topic}</p>
+                      <p className="mt-4 border-t border-[#efefeb] pt-3 text-xs font-medium text-[#475569]">
+                        “{speaker.title}”
+                      </p>
+                    </article>
+                  ))}
+                </ScrollReveal>
+              </section>
+            )}
 
-            {/* Interactive Session Schedule */}
+            {/* Session Schedule */}
             <section>
               <ScrollReveal y={24}>
                 <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#9a8058]">Agenda & Bookings</p>
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#80643a]">Agenda</p>
                     <h2 className="mt-1 text-2xl font-semibold tracking-tight text-[#192334] sm:text-3xl">
                       Event Schedule
                     </h2>
                   </div>
 
                   {/* Day Tabs */}
-                  <div className="inline-flex rounded-full border border-[#e6e5e0] bg-white p-1">
-                    {Object.keys(scheduleByDay).map((day) => (
-                      <button
-                        key={day}
-                        type="button"
-                        aria-pressed={activeDay === day}
-                        onClick={() => setActiveDay(day)}
-                        className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-                          activeDay === day
-                            ? 'bg-[#5145CD] text-white shadow-sm'
-                            : 'text-[#62686e] hover:text-[#192334]'
-                        }`}
-                      >
-                        {day}
-                      </button>
-                    ))}
-                  </div>
+                  {days.length > 1 && (
+                    <div className="inline-flex flex-wrap rounded-full border border-[#e6e5e0] bg-white p-1">
+                      {days.map((day) => (
+                        <button
+                          key={day}
+                          type="button"
+                          aria-pressed={currentDay === day}
+                          onClick={() => setActiveDay(day)}
+                          className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                            currentDay === day
+                              ? 'bg-[#5145CD] text-white shadow-sm'
+                              : 'text-[#62686e] hover:text-[#192334]'
+                          }`}
+                        >
+                          {formatDate(day)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </ScrollReveal>
 
-              <ScrollReveal key={activeDay} stagger={0.1} y={24} className="space-y-4">
-                {scheduleByDay[activeDay].map((session) => {
-                  const isBooked = bookedSessions.includes(session.id);
-                  const isSaved = savedSessions.includes(session.id);
-
-                  return (
+              {sortedSessions.length === 0 ? (
+                <p className="rounded-2xl border border-dashed border-[#d8d8d1] bg-white px-6 py-10 text-center text-sm text-[#687078]">
+                  The schedule for this expo will be posted soon.
+                </p>
+              ) : (
+                <ScrollReveal key={currentDay} stagger={0.1} y={24} className="space-y-4">
+                  {sortedSessions.filter((session) => session.date === currentDay).map((session) => (
                     <article
-                      key={session.id}
-                      className="flex flex-col justify-between gap-5 rounded-2xl border border-[#e6e5e0] bg-white p-5 transition duration-200 hover:border-[#d2c8b7] hover:shadow-[0_10px_28px_rgba(25,35,52,0.06)] sm:flex-row sm:items-center sm:p-6"
+                      key={session._id}
+                      className="rounded-2xl border border-[#e6e5e0] bg-white p-5 transition duration-200 hover:border-[#d2c8b7] hover:shadow-[0_10px_28px_rgba(25,35,52,0.06)] sm:p-6"
                     >
                       <div className="space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2.5 text-xs">
-                          <span className="font-semibold text-[#5145CD]">{session.time}</span>
-                          <span className="text-[#cbd5e1]">•</span>
-                          <span className="text-[#737980]">{session.room}</span>
+                          <span className="font-semibold text-[#5145CD]">
+                            {session.startTime}–{session.endTime}
+                          </span>
+                          <span className="text-[#94a3b8]" aria-hidden="true">•</span>
+                          <span className="text-[#687078]">{session.hallLocation}</span>
                           <span className="rounded-full bg-[#f3f0e9] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#80643a]">
-                            {session.tag}
+                            {session.topic}
                           </span>
                         </div>
                         <h3 className="text-lg font-semibold text-[#192334]">{session.title}</h3>
-                        <p className="text-xs text-[#687078]">Hosted by {session.speaker}</p>
-                      </div>
-
-                      <div className="flex shrink-0 items-center gap-2.5">
-                        <button
-                          type="button"
-                          onClick={() => toggleSaveSession(session.id)}
-                          aria-label={isSaved ? 'Remove bookmark' : 'Bookmark session'}
-                          aria-pressed={isSaved}
-                          className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition ${
-                            isSaved
-                              ? 'border-[#d5a35b] bg-[#f3f0e9] text-[#80643a]'
-                              : 'border-[#e6e5e0] bg-[#fafaf8] text-[#687078] hover:border-[#192334] hover:text-[#192334]'
-                          }`}
-                        >
-                          {isSaved ? '★ Saved' : '☆ Save'}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => toggleBookSession(session.id)}
-                          className={`rounded-xl px-4 py-2.5 text-xs font-semibold transition ${
-                            isBooked
-                              ? 'bg-[#edf3ed] text-[#42664d]'
-                              : 'bg-[#192334] text-white hover:bg-[#2b3d55]'
-                          }`}
-                        >
-                          {isBooked ? 'Seat Booked ✓' : 'Book Seat'}
-                        </button>
+                        <p className="text-xs text-[#687078]">Hosted by {session.speakerName}</p>
                       </div>
                     </article>
-                  );
-                })}
-              </ScrollReveal>
+                  ))}
+                </ScrollReveal>
+              )}
+            </section>
+
+            {/* Exhibitors (booked booths) */}
+            <section>
+              <div className="mb-6">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#80643a]">On the floor</p>
+                <h2 className="mt-1 text-2xl font-semibold tracking-tight text-[#192334] sm:text-3xl">Exhibitors</h2>
+              </div>
+              {exhibitorBooths.length === 0 ? (
+                <p className="rounded-2xl border border-dashed border-[#d8d8d1] bg-white px-6 py-10 text-center text-sm text-[#687078]">
+                  No exhibitors confirmed yet.
+                </p>
+              ) : (
+                <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {exhibitorBooths.map((booth) => (
+                    <li key={booth._id} className="flex items-center justify-between gap-4 rounded-2xl border border-[#e6e5e0] bg-white p-5">
+                      <div>
+                        <p className="font-semibold text-[#192334]">
+                          {booth.exhibitor.companyName || booth.exhibitor.name}
+                        </p>
+                        <p className="mt-0.5 text-xs text-[#687078]">{booth.exhibitor.companyCategory}</p>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-[#f3f0e9] px-3 py-1 text-xs font-semibold text-[#80643a]">
+                        Booth {booth.boothNumber}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </section>
           </div>
 
-          {/* Right Column (1/3): Sticky Pass & Booth Summary */}
+          {/* Right Column (1/3): Sticky Pass Summary */}
           <aside className="lg:sticky lg:top-28">
             <ScrollReveal y={30} delay={0.1}>
               <div className="rounded-2xl border border-[#e6e5e0] bg-white p-6 shadow-[0_12px_36px_rgba(25,35,52,0.06)]">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#9a8058]">Your Access</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#80643a]">Your Access</p>
                 <h3 className="mt-1 text-xl font-semibold text-[#192334]">Attendee Pass</h3>
                 <p className="mt-2 text-xs leading-5 text-[#687078]">
-                  Includes full hall entry, exhibitor directory access, and live session seat reservations.
+                  Includes full hall entry, exhibitor directory access, and all live sessions.
                 </p>
 
                 <div className="my-6 space-y-3 border-y border-[#efefeb] py-4 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-[#737980]">Pass Type</span>
-                    <span className="font-semibold text-[#192334]">Standard Visitor</span>
+                    <span className="text-[#687078]">Pass Type</span>
+                    <span className="font-semibold text-[#192334]">Free Visitor</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[#737980]">Booked Sessions</span>
-                    <span className="font-semibold text-[#5145CD]">{bookedSessions.length}</span>
+                    <span className="text-[#687078]">Sessions</span>
+                    <span className="font-semibold text-[#5145CD]">{sessions.length}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[#737980]">Saved Reminders</span>
-                    <span className="font-semibold text-[#80643a]">{savedSessions.length}</span>
+                    <span className="text-[#687078]">Exhibitors</span>
+                    <span className="font-semibold text-[#80643a]">{exhibitorBooths.length}</span>
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setPassReserved(true)}
-                  disabled={passReserved}
-                  className={`w-full rounded-xl px-4 py-3 text-sm font-semibold transition ${
-                    passReserved
-                      ? 'bg-[#edf3ed] text-[#42664d]'
-                      : 'bg-[#5145CD] text-white shadow-md hover:bg-[#7C3AED]'
-                  }`}
-                >
-                  {passReserved ? 'Pass Confirmed ✓' : 'Confirm Free Pass →'}
-                </button>
+                {(!user || isAttendee) ? (
+                  <button
+                    type="button"
+                    onClick={handleRegister}
+                    disabled={isRegistered}
+                    className={`w-full rounded-xl px-4 py-3 text-sm font-semibold transition ${
+                      isRegistered
+                        ? 'bg-[#edf3ed] text-[#42664d]'
+                        : 'bg-[#5145CD] text-white shadow-md hover:bg-[#7C3AED]'
+                    }`}
+                  >
+                    {isRegistered ? 'Pass Confirmed ✓' : 'Confirm Free Pass →'}
+                  </button>
+                ) : (
+                  <p className="text-center text-xs text-[#687078]">Passes are for attendee accounts.</p>
+                )}
+                {registerError && (
+                  <p role="alert" className="mt-3 text-xs text-red-800">{registerError}</p>
+                )}
+                {isRegistered && (
+                  <Link to="/attendee" className="mt-3 block text-center text-xs font-semibold text-[#5145CD] hover:underline">
+                    View my pass →
+                  </Link>
+                )}
 
                 <div className="mt-6 rounded-xl bg-[#f7f7f5] p-4">
                   <p className="text-xs font-semibold text-[#192334]">Want to exhibit here?</p>
                   <p className="mt-1 text-xs text-[#687078]">
-                    {expo.boothsLeft} booths are still open on the floor plan.
+                    {boothsLeft} {boothsLeft === 1 ? 'booth is' : 'booths are'} still open on the floor plan.
                   </p>
-                  <Link
-                    to="/exhibitors"
+                  <a
+                    href="#floor-plan"
                     className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[#5145CD] hover:underline"
                   >
-                    Explore exhibitors & booths <span aria-hidden="true">→</span>
-                  </Link>
+                    See the floor plan <span aria-hidden="true">↓</span>
+                  </a>
                 </div>
               </div>
             </ScrollReveal>
@@ -344,6 +381,10 @@ const ExpoDetails = () => {
 
         </div>
       </main>
+
+      {/* Floor plan from this expo's real booths */}
+      <BoothFloorPlan booths={booths} hallName={`${expo.title} — ${expo.location}`} />
+
       <Footer />
     </div>
   );

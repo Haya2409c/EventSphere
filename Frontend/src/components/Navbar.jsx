@@ -34,19 +34,19 @@ const Navbar = () => {
             <img
               src="/Logo-transparent.png"
               alt="EventSphere"
-              className="h-11 w-40 object-cover drop-shadow-[0_2px_5px_rgba(147,112,219,0.55)]"
+              className="h-11 w-40 object-cover"
             />
           </Link>
 
           {/* Desktop Links */}
           <div className="hidden md:flex items-center space-x-8">
-            <NavLink to="/" className={({ isActive }) => `text-sm font-medium transition ${isActive ? 'text-[#5145CD] font-semibold' : 'text-[#475569] hover:text-[#192334]'}`}>
+            <NavLink to="/" className={({ isActive }) => `text-sm font-medium transition ${isActive ? 'text-[#192334] font-semibold' : 'text-[#475569] hover:text-[#192334]'}`}>
               Home
             </NavLink>
-            <NavLink to="/expos" className={({ isActive }) => `text-sm font-medium transition ${isActive ? 'text-[#5145CD] font-semibold' : 'text-[#475569] hover:text-[#192334]'}`}>
+            <NavLink to="/expos" className={({ isActive }) => `text-sm font-medium transition ${isActive ? 'text-[#192334] font-semibold' : 'text-[#475569] hover:text-[#192334]'}`}>
               Expos
             </NavLink>
-            <NavLink to="/exhibitors" className={({ isActive }) => `text-sm font-medium transition ${isActive ? 'text-[#5145CD] font-semibold' : 'text-[#475569] hover:text-[#192334]'}`}>
+            <NavLink to="/exhibitors" className={({ isActive }) => `text-sm font-medium transition ${isActive ? 'text-[#192334] font-semibold' : 'text-[#475569] hover:text-[#192334]'}`}>
               Exhibitors
             </NavLink>
 

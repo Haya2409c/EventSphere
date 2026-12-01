@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { exploreSection } from './exploreNav';
 
 const navSections = [
   {
@@ -19,11 +20,22 @@ const navSections = [
       },
       {
         to: '/attendee/floor-map',
-        label: '3D Floor Map',
+        label: 'Floor Map',
         icon: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z M8.5 12.5l3.5-3.5l3.5 3.5 M12 9v6',
+      },
+      {
+        to: '/attendee/messages',
+        label: 'Messages',
+        icon: 'M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z',
+      },
+      {
+        to: '/attendee/feedback',
+        label: 'Feedback',
+        icon: 'M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z',
       },
     ],
   },
+  exploreSection,
 ];
 
 const AttendeeLayout = () => {
@@ -55,7 +67,7 @@ const AttendeeLayout = () => {
   const displayName = user?.name || 'Attendee';
 
   return (
-    <div className="flex min-h-screen bg-[#f7f7f5] font-sans text-[#192334] lg:h-screen lg:overflow-hidden">
+    <div className="flex min-h-screen bg-[#F1F5F9] font-sans text-[#192334] lg:h-screen lg:overflow-hidden">
       {/* Mobile Backdrop */}
       {sidebarOpen && (
         <button
@@ -77,7 +89,7 @@ const AttendeeLayout = () => {
             <img
               src="/footer-logo-transparent.png"
               alt="EventSphere"
-              className="h-10 w-32 object-contain drop-shadow-[0_2px_5px_rgba(147,112,219,0.55)]"
+              className="h-10 w-32 object-contain"
             />
             <span className="rounded-full border border-[#e2bd82]/40 bg-[#e2bd82]/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#e2bd82]">
               Attendee
@@ -133,7 +145,7 @@ const AttendeeLayout = () => {
           <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[#e2bd82]">Pass Status</p>
             <p className="mt-1 text-sm font-semibold text-white">Passes ready</p>
-            <p className="text-xs text-slate-400">View your QR &amp; event details</p>
+            <p className="text-xs text-slate-400">View your pass &amp; event details</p>
           </div>
 
           <button
@@ -148,7 +160,7 @@ const AttendeeLayout = () => {
 
       {/* Main Content */}
       <div ref={contentRef} className="flex min-w-0 flex-1 flex-col lg:h-screen lg:overflow-y-auto">
-        <header className="sticky top-0 z-20 border-b border-[#e6e5e0]/80 bg-[#f7f7f5]/85 px-4 py-3 backdrop-blur-md sm:px-8">
+        <header className="sticky top-0 z-20 border-b border-[#e6e5e0]/80 bg-[#F1F5F9]/85 px-4 py-3 backdrop-blur-md sm:px-8">
           <div className="flex min-h-[3.5rem] items-center justify-between gap-3 sm:gap-4">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <button

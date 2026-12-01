@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { exploreSection } from './exploreNav';
 
 const navSections = [
   {
@@ -29,16 +30,22 @@ const navSections = [
       },
       {
         to: '/exhibitor/messages',
-        label: 'Organizer Messages',
+        label: 'Messages',
         icon: 'M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z',
+      },
+      {
+        to: '/exhibitor/feedback',
+        label: 'Feedback',
+        icon: 'M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z',
       },
     ],
   },
+  exploreSection,
 ];
 
 const ExhibitorLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { user, logout } = useAuth();
+  const { user, logout, refreshUser } = useAuth();
   const contentRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
@@ -52,6 +59,13 @@ const ExhibitorLayout = () => {
     scrollContentToTop();
   }, [location.pathname, scrollContentToTop]);
 
+  // Get the latest approval status (saved login data is old after an admin approves)
+  useEffect(() => {
+    refreshUser().then((allowed) => {
+      if (!allowed) navigate('/login');
+    });
+  }, [refreshUser, navigate]);
+
   const handleNavigationClick = () => {
     setSidebarOpen(false);
     scrollContentToTop();
@@ -63,7 +77,7 @@ const ExhibitorLayout = () => {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#f7f7f5] text-[#192334] font-sans lg:h-screen lg:overflow-hidden">
+    <div className="flex min-h-screen bg-[#F1F5F9] text-[#192334] font-sans lg:h-screen lg:overflow-hidden">
       
       {/* Mobile Backdrop */}
       {sidebarOpen && (
@@ -86,7 +100,7 @@ const ExhibitorLayout = () => {
             <img
               src="/footer-logo-transparent.png"
               alt="EventSphere"
-              className="h-10 w-32 object-contain drop-shadow-[0_2px_5px_rgba(147,112,219,0.55)]"
+              className="h-10 w-32 object-contain"
             />
             <span className="rounded-full border border-[#e2bd82]/40 bg-[#e2bd82]/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#e2bd82]">
               Exhibitor
@@ -128,9 +142,9 @@ const ExhibitorLayout = () => {
 
         <div className="shrink-0 space-y-3 border-t border-white/10 p-4">
           <div className="rounded-xl bg-white/5 p-3.5 border border-white/10">
-            <p className="text-[11px] uppercase tracking-wider text-[#e2bd82] font-semibold">Assigned Booth</p>
-            <p className="mt-1 text-sm font-semibold text-white">Booth A12 • Tech Zone</p>
-            <p className="text-xs text-slate-400">Approved & Active</p>
+            <p className="text-[11px] uppercase tracking-wider text-[#e2bd82] font-semibold">Account Status</p>
+            <p className="mt-1 text-sm font-semibold text-white">{user?.isApproved ? 'Approved exhibitor' : 'Under review'}</p>
+            <p className="text-xs text-slate-400">{user?.isApproved ? 'You can request booths' : 'Booth booking opens after approval'}</p>
           </div>
 
           <button
@@ -145,7 +159,7 @@ const ExhibitorLayout = () => {
 
       {/* Main Content */}
       <div ref={contentRef} className="flex min-w-0 flex-1 flex-col lg:h-screen lg:overflow-y-auto">
-        <header className="sticky top-0 z-20 border-b border-[#e6e5e0]/80 bg-[#f7f7f5]/85 px-4 py-3 backdrop-blur-md sm:px-8">
+        <header className="sticky top-0 z-20 border-b border-[#e6e5e0]/80 bg-[#F1F5F9]/85 px-4 py-3 backdrop-blur-md sm:px-8">
           <div className="flex min-h-[3.5rem] items-center justify-between gap-3 sm:gap-4">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <button
@@ -170,7 +184,7 @@ const ExhibitorLayout = () => {
                 <div className="mt-1 flex min-w-0 items-baseline gap-2">
                   <h1 className="truncate text-lg font-semibold tracking-tight text-[#192334] sm:text-xl">
                     <span className="mr-1.5 text-sm font-medium text-[#687078] sm:text-base">Welcome back,</span>
-                    {user?.name || 'TechNova Solutions'}
+                    {user?.name || 'Exhibitor'}
                   </h1>
                 </div>
               </div>
@@ -179,21 +193,21 @@ const ExhibitorLayout = () => {
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
               <span className="hidden items-center gap-2 rounded-full border border-[#dfe9e2] bg-white px-3 py-1.5 text-xs font-semibold text-[#42664d] shadow-sm md:inline-flex">
                 <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#42664d]/40" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#42664d]" />
+                  <span className={`absolute inline-flex h-full w-full animate-ping rounded-full ${user?.isApproved ? 'bg-[#42664d]/40' : 'bg-amber-500/40'}`} />
+                  <span className={`relative inline-flex h-2 w-2 rounded-full ${user?.isApproved ? 'bg-[#42664d]' : 'bg-amber-600'}`} />
                 </span>
-                Live on Floor Plan
+                {user?.isApproved ? 'Approved' : 'Under review'}
               </span>
 
               <div className="hidden h-8 w-px bg-[#e6e5e0] sm:block" aria-hidden="true" />
 
               <div className="flex items-center gap-2 rounded-2xl border border-[#e6e5e0] bg-white/90 py-1 pl-1 pr-2.5 shadow-sm sm:pr-3">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#192334] text-sm font-bold text-[#e2bd82] ring-1 ring-[#e2bd82]/20">
-                  {(user?.name || 'T').charAt(0).toUpperCase()}
+                  {(user?.name || 'E').charAt(0).toUpperCase()}
                 </div>
                 <div className="hidden min-w-0 sm:block">
                   <p className="max-w-[10rem] truncate text-xs font-semibold text-[#192334]">
-                    {user?.name || 'TechNova Solutions'}
+                    {user?.name || 'Exhibitor'}
                   </p>
                   <p className="text-[11px] font-medium text-[#687078]">Exhibitor account</p>
                 </div>
@@ -203,6 +217,20 @@ const ExhibitorLayout = () => {
         </header>
 
         <main className="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto">
+          {user && !user.isApproved && (
+            <div role="status" className="mb-6 flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+              <p>
+                <span aria-hidden="true">⏳ </span>
+                <strong className="font-semibold">Your account is under review.</strong>{' '}
+                Complete your company profile now; booth booking unlocks after approval.
+              </p>
+              {location.pathname !== '/exhibitor/profile' && (
+                <Link to="/exhibitor/profile" className="shrink-0 rounded-xl bg-[#192334] px-4 py-2 text-center text-xs font-semibold text-[#e2bd82] transition hover:bg-[#24324a]">
+                  Complete profile →
+                </Link>
+              )}
+            </div>
+          )}
           <Outlet />
         </main>
       </div>
