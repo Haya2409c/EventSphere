@@ -44,4 +44,4 @@ Add `--drop` to replace collections that already exist.
 
 ## No Database Tools? Use the seed instead
 
-`npm run seed` (in `backend/`) rebuilds the demo data (4 users, 2 expos, 6 booths, 3 sessions) in any empty database. See the root `README.md`.
+`npm run seed` (in `backend/`) rebuilds the demo data (12 users, 3 expos, 15 booths, 9 sessions, 6 feedback, 8 messages) in any empty database. See the root `README.md`.

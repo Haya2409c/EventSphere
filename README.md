@@ -96,6 +96,10 @@ Never commit a real `.env` file. Each app has a `.env.example` to copy.
 | Exhibitor (waiting for approval) | `exhibitor2@eventsphere.test` |
 | Attendee | `attendee@eventsphere.test` |
 
+More demo users (same password): exhibitors `codecraft@`, `chaiwala@`, `edustar@`, `pixelprint@` (pending) and attendees `bilal@`, `hira@`, `omar@`, `mahnoor@` — all `@eventsphere.test`.
+
+The seed makes 3 expos (Karachi tech, Lahore food, Islamabad education), 15 booths, 9 sessions, 6 feedback items and 8 messages. Expo dates are counted from the day you run it, so run it again before a demo.
+
 **Password:** the value of `SEED_PASSWORD`. For the live site, the password is in the submission documents (it is not written here because this repo is public).
 
 New users can sign up as **attendee** or **exhibitor**. Admin accounts can't be made by sign-up.
