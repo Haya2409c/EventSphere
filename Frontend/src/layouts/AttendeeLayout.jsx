@@ -23,6 +23,11 @@ const navSections = [
         label: 'Floor Map',
         icon: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z M8.5 12.5l3.5-3.5l3.5 3.5 M12 9v6',
       },
+      {
+        to: '/attendee/messages',
+        label: 'Messages',
+        icon: 'M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z',
+      },
     ],
   },
   exploreSection,

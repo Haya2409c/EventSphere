@@ -18,7 +18,7 @@ import ExhibitorLayout from './layouts/ExhibitorLayout';
 import ExhibitorDashboard from './pages/ExhibitorDashboard';
 import CompanyProfile from './pages/CompanyProfile';
 import BoothManagement from './pages/BoothManagement';
-import OrganizerMessages from './pages/OrganizerMessages';
+import Messages from './pages/Messages';
 import AttendeeLayout from './layouts/AttendeeLayout';
 import AttendeePasses from './pages/AttendeePasses';
 import AttendeeSchedule from './pages/AttendeeSchedule';
@@ -64,7 +64,7 @@ function App() {
   <Route index element={<ExhibitorDashboard />} />
   <Route path="profile" element={<CompanyProfile />} />
   <Route path="booths" element={<BoothManagement />} />
-  <Route path="messages" element={<OrganizerMessages />} />
+  <Route path="messages" element={<Messages />} />
   </Route>
 
         {/* Attendee Routes (protected, attendee role) */}
@@ -79,6 +79,7 @@ function App() {
           <Route index element={<AttendeePasses />} />
           <Route path="schedule" element={<AttendeeSchedule />} />
           <Route path="floor-map" element={<AttendeeFloorMap />} />
+          <Route path="messages" element={<Messages />} />
         </Route>
 
 
@@ -93,6 +94,7 @@ function App() {
           <Route path="expos" element={<ManageExpos />} />
           <Route path="exhibitors" element={<ExhibitorApprovals />} />
           <Route path="schedule" element={<ScheduleManagement />} />
+          <Route path="messages" element={<Messages />} />
         </Route>
         
 
