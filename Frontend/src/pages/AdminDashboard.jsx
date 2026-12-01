@@ -66,7 +66,7 @@ const FeedbackItem = ({ item, onSaved }) => {
 
   const isIssue = item.type === 'issue';
   return (
-    <li className="rounded-2xl border border-[#e6e5e0] bg-white p-5">
+    <li className="relative rounded-2xl border border-[#e6e5e0] bg-white p-5">
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className={`rounded-full px-2.5 py-0.5 font-semibold ${isIssue ? 'bg-red-50 text-red-800' : 'bg-[#5145CD]/10 text-[#4338b8]'}`}>
           {isIssue ? '⚠ Issue' : '💡 Suggestion'}
