@@ -107,14 +107,14 @@ const Feedback = () => {
 
   return (
     <div className="space-y-6 pb-12">
-      <section className="rounded-2xl bg-[#192334] px-6 py-6 text-white shadow-[0_12px_28px_rgba(25,35,52,0.12)] sm:px-8">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#e2bd82]">
+      <section className="rounded-2xl border border-l-4 border-[#C7D2FE] border-l-[#4F46E5] bg-[#EEF2FF] text-[#0F172A] px-6 py-6 sm:px-8">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#B45309]">
           {user?.role === 'exhibitor' ? 'Exhibitor' : 'My Visit'}
         </p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-          Send <span className="font-serif italic text-[#e2bd82]">Feedback</span>
+          Send <span className="font-serif italic text-[#B45309]">Feedback</span>
         </h1>
-        <p className="mt-2 max-w-2xl text-sm text-slate-300">
+        <p className="mt-2 max-w-2xl text-sm text-[#475569]">
           Share an idea or tell us about a problem. The organizers read every message and reply here.
         </p>
       </section>

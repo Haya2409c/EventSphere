@@ -126,14 +126,14 @@ const ExhibitorApprovals = () => {
       )}
 
       {/* Header */}
-      <div className="rounded-2xl bg-[#192334] px-6 py-5 text-white shadow-[0_12px_28px_rgba(25,35,52,0.12)]">
-        <span className="inline-block rounded-full border border-[#e2bd82]/35 bg-[#e2bd82]/10 px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#e2bd82]">
+      <div className="rounded-2xl border border-l-4 border-[#C7D2FE] border-l-[#4F46E5] bg-[#EEF2FF] text-[#0F172A] px-6 py-5">
+        <span className="inline-block rounded-full border border-[#B45309]/30 bg-white px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#B45309]">
           Operations
         </span>
         <h1 className="mt-2 text-2xl sm:text-3xl font-semibold tracking-tight">
-          Exhibitor <span className="font-serif italic text-[#e2bd82]">Approvals</span>
+          Exhibitor <span className="font-serif italic text-[#B45309]">Approvals</span>
         </h1>
-        <p className="mt-1 text-xs sm:text-sm text-slate-300">
+        <p className="mt-1 text-xs sm:text-sm text-[#475569]">
           Approve new exhibitors, answer booth requests, or give an exhibitor a booth directly.
         </p>
       </div>

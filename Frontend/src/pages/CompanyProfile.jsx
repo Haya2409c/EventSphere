@@ -167,34 +167,34 @@ const CompanyProfile = () => {
     <div className="space-y-6 pb-12">
       {/* Header + profile checklist */}
       <ScrollReveal y={20}>
-        <div className="grid w-full grid-cols-1 items-start gap-6 rounded-2xl bg-[#192334] px-6 py-5 text-white shadow-[0_12px_28px_rgba(25,35,52,0.12)] lg:grid-cols-[minmax(0,1fr)_320px] lg:items-center">
+        <div className="grid w-full grid-cols-1 items-start gap-6 rounded-2xl border border-l-4 border-[#C7D2FE] border-l-[#4F46E5] bg-[#EEF2FF] text-[#0F172A] px-6 py-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-center">
           <div className="min-w-0">
-            <span className="inline-block rounded-full border border-[#e2bd82]/35 bg-[#e2bd82]/10 px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#e2bd82]">
+            <span className="inline-block rounded-full border border-[#B45309]/30 bg-white px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#B45309]">
               Exhibitor Identity
             </span>
             <h2 className="mt-2 text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">
-              Company <span className="font-serif italic text-[#e2bd82]">Profile</span>
+              Company <span className="font-serif italic text-[#B45309]">Profile</span>
             </h2>
-            <p className="mt-1.5 text-xs text-slate-300 sm:text-sm">
+            <p className="mt-1.5 text-xs text-[#475569] sm:text-sm">
               What attendees see about you in the exhibitor directory.
             </p>
           </div>
 
-          <div className="w-full self-stretch rounded-xl border border-white/15 bg-white/[0.08] p-4 lg:w-[320px] lg:self-auto">
+          <div className="w-full self-stretch rounded-xl border border-[#C7D2FE] bg-white p-4 lg:w-[320px] lg:self-auto">
             <div className="mb-2 flex items-center justify-between gap-3 text-xs font-semibold">
-              <span className="text-slate-200">Profile complete</span>
-              <span className="shrink-0 text-[#e2bd82]">{completionPercent}%</span>
+              <span className="text-[#334155]">Profile complete</span>
+              <span className="shrink-0 text-[#B45309]">{completionPercent}%</span>
             </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/[0.15]" role="progressbar"
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#E0E7FF]" role="progressbar"
               aria-valuenow={completionPercent} aria-valuemin={0} aria-valuemax={100} aria-label="Profile complete">
-              <div style={{ width: `${completionPercent}%` }} className="h-full rounded-full bg-[#e2bd82] transition-all duration-300" />
+              <div style={{ width: `${completionPercent}%` }} className="h-full rounded-full bg-[#4F46E5] transition-all duration-300" />
             </div>
             {remaining.length === 0 ? (
-              <p className="mt-3 text-xs font-medium leading-5 text-[#e2bd82]">All done — your profile is ready for attendees.</p>
+              <p className="mt-3 text-xs font-medium leading-5 text-[#B45309]">All done — your profile is ready for attendees.</p>
             ) : (
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {remaining.map((c) => (
-                  <span key={c.label} className="rounded-md bg-white/10 px-2 py-1 text-[11px] leading-4 text-slate-200">+ {c.label}</span>
+                  <span key={c.label} className="rounded-md bg-[#EEF2FF] px-2 py-1 text-[11px] leading-4 text-[#334155]">+ {c.label}</span>
                 ))}
               </div>
             )}

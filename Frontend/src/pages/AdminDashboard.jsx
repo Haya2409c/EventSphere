@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import StatCard from '../components/StatCard';
 import api from '../api/axios';
 import { formatDate } from '../utils/dates';
 
@@ -135,38 +136,43 @@ const AdminDashboard = () => {
   );
 
   const tiles = [
-    { label: 'Attendees', value: usersByRole.attendee, note: 'registered accounts' },
-    { label: 'Exhibitors', value: usersByRole.exhibitor, note: 'all, incl. pending' },
-    { label: 'Expos', value: registrationsPerExpo.length, note: `${registrationsPerExpo.reduce((s, e) => s + e.registrations, 0)} passes reserved` },
+    {
+      label: 'Attendees', value: usersByRole.attendee, note: 'registered accounts',
+      icon: 'users', tone: 'indigo',
+    },
+    {
+      label: 'Exhibitors', value: usersByRole.exhibitor, note: 'all, incl. pending',
+      icon: 'building', tone: 'emerald',
+    },
+    {
+      label: 'Expos', value: registrationsPerExpo.length, note: `${registrationsPerExpo.reduce((s, e) => s + e.registrations, 0)} passes reserved`,
+      icon: 'calendar', tone: 'sky',
+    },
     {
       label: 'Feedback rating',
-      value: stats.feedback.averageRating == null ? '—' : `${stats.feedback.averageRating} ★`,
+      value: stats.feedback.averageRating ?? '—',
+      star: stats.feedback.averageRating != null,
       note: `from ${stats.feedback.count} review${stats.feedback.count === 1 ? '' : 's'}`,
+      icon: 'chat', tone: 'amber',
     },
   ];
 
   return (
     <div className="space-y-6 pb-12 w-full min-w-0">
       {/* Header */}
-      <div className="rounded-2xl bg-[#192334] px-6 py-5 text-white shadow-[0_12px_28px_rgba(25,35,52,0.12)]">
-        <span className="inline-block rounded-full border border-[#e2bd82]/35 bg-[#e2bd82]/10 px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#e2bd82]">
+      <div className="rounded-2xl border border-l-4 border-[#C7D2FE] border-l-[#4F46E5] bg-[#EEF2FF] px-6 py-5 text-[#0F172A]">
+        <span className="inline-block rounded-full border border-[#B45309]/30 bg-white px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#B45309]">
           Organizer Overview
         </span>
         <h1 className="mt-2 text-2xl sm:text-3xl font-semibold tracking-tight">
-          Analytics &amp; <span className="font-serif italic text-[#e2bd82]">Feedback</span>
+          Analytics &amp; <span className="font-serif italic text-[#B45309]">Feedback</span>
         </h1>
-        <p className="mt-1 text-xs sm:text-sm text-slate-300">Live counts from the database, and what people tell you.</p>
+        <p className="mt-1 text-xs sm:text-sm text-[#475569]">Live counts from the database, and what people tell you.</p>
       </div>
 
       {/* Headline numbers */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {tiles.map((t) => (
-          <div key={t.label} className="rounded-2xl bg-[#192334] p-5 text-white">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-300">{t.label}</p>
-            <p className="mt-2 text-3xl font-semibold tabular-nums text-[#e2bd82]">{t.value}</p>
-            <p className="mt-1 text-xs text-slate-300">{t.note}</p>
-          </div>
-        ))}
+        {tiles.map((t) => <StatCard key={t.label} {...t} />)}
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

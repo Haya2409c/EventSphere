@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import StatCard from '../components/StatCard';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import BoothFloorPlan from '../components/BoothFloorPlan';
@@ -160,9 +161,9 @@ const BoothManagement = () => {
   const totalViews = myBooths.reduce((sum, b) => sum + (b.views || 0), 0);
 
   const stats = [
-    { label: 'Confirmed booths', value: bookedCount },
-    { label: 'Waiting for approval', value: pendingCount },
-    { label: 'Booth views', value: totalViews },
+    { label: 'Confirmed booths', value: bookedCount, icon: 'check', tone: 'emerald' },
+    { label: 'Waiting for approval', value: pendingCount, icon: 'clock', tone: 'amber' },
+    { label: 'Booth views', value: totalViews, icon: 'eye', tone: 'sky' },
   ];
 
   // Button under the selected booth on the floor plan
@@ -211,14 +212,14 @@ const BoothManagement = () => {
       )}
 
       {/* Header */}
-      <section className="rounded-2xl bg-[#192334] px-5 py-5 text-white shadow-[0_12px_30px_rgba(25,35,52,0.14)] sm:px-6 sm:py-6">
-        <span className="inline-flex rounded-full border border-[#e2bd82]/35 bg-[#e2bd82]/10 px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#e2bd82]">
+      <section className="rounded-2xl border border-l-4 border-[#C7D2FE] border-l-[#4F46E5] bg-[#EEF2FF] text-[#0F172A] px-5 py-5 sm:px-6 sm:py-6">
+        <span className="inline-flex rounded-full border border-[#B45309]/30 bg-white px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#B45309]">
           Booth Operations
         </span>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-          Floor Map &amp; <span className="font-serif italic font-normal text-[#e2bd82]">Booth Space</span>
+          Floor Map &amp; <span className="font-serif italic font-normal text-[#B45309]">Booth Space</span>
         </h1>
-        <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-300">
+        <p className="mt-1.5 max-w-2xl text-sm leading-6 text-[#475569]">
           See your booths, add your products and staff, and request a free booth on an expo floor plan.
         </p>
       </section>
@@ -231,12 +232,7 @@ const BoothManagement = () => {
         <>
           {/* Summary */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            {stats.map((s) => (
-              <div key={s.label} className="rounded-2xl bg-[#192334] p-5 text-white">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-300">{s.label}</p>
-                <p className="mt-2 text-2xl font-semibold text-[#e2bd82]">{s.value}</p>
-              </div>
-            ))}
+            {stats.map((s) => <StatCard key={s.label} {...s} />)}
           </div>
 
           {/* My booths */}

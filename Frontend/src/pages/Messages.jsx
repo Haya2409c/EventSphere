@@ -178,23 +178,23 @@ const Messages = () => {
   return (
     <ScrollReveal y={20} className="w-full min-w-0 space-y-5 pb-6 sm:pb-8">
       {/* Compact Editorial Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#192334] px-5 py-4 text-white shadow-[0_10px_26px_rgba(25,35,52,0.12)] sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-l-4 border-[#C7D2FE] border-l-[#4F46E5] bg-[#EEF2FF] text-[#0F172A] px-5 py-4 sm:px-6">
         <div className="min-w-0">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#e2bd82]">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#B45309]">
             Inbox
           </span>
           <h2 className="mt-0.5 text-lg font-semibold sm:text-xl">
-            Your <span className="font-serif italic text-[#e2bd82]">Messages</span>
+            Your <span className="font-serif italic text-[#B45309]">Messages</span>
           </h2>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex max-w-full items-center rounded-full border border-[#e2bd82]/35 bg-[#e2bd82]/10 px-3 py-1 text-xs font-medium text-[#e2bd82]">
+          <span className="inline-flex max-w-full items-center rounded-full border border-[#B45309]/30 bg-white px-3 py-1 text-xs font-medium text-[#B45309]">
             {totalUnread > 0 ? `${totalUnread} unread` : 'All caught up'}
           </span>
           <button
             type="button"
             onClick={() => setPickerOpen(true)}
-            className="inline-flex h-9 items-center rounded-xl bg-[#e2bd82] px-4 text-xs font-semibold text-[#192334] transition hover:bg-[#ecd0a3] focus:outline-none focus-visible:ring-[3px] focus-visible:ring-[#e2bd82]/40"
+            className="inline-flex h-9 items-center rounded-xl bg-[#192334] px-4 text-xs font-semibold text-white transition hover:bg-[#2b3d55] focus:outline-none focus-visible:ring-[3px] focus-visible:ring-[#4F46E5]/40"
           >
             + New message
           </button>

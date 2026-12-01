@@ -77,7 +77,7 @@ const ExhibitorLayout = () => {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#f7f7f5] text-[#192334] font-sans lg:h-screen lg:overflow-hidden">
+    <div className="flex min-h-screen bg-[#F1F5F9] text-[#192334] font-sans lg:h-screen lg:overflow-hidden">
       
       {/* Mobile Backdrop */}
       {sidebarOpen && (
@@ -100,7 +100,7 @@ const ExhibitorLayout = () => {
             <img
               src="/footer-logo-transparent.png"
               alt="EventSphere"
-              className="h-10 w-32 object-contain drop-shadow-[0_2px_5px_rgba(147,112,219,0.55)]"
+              className="h-10 w-32 object-contain"
             />
             <span className="rounded-full border border-[#e2bd82]/40 bg-[#e2bd82]/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#e2bd82]">
               Exhibitor
@@ -159,7 +159,7 @@ const ExhibitorLayout = () => {
 
       {/* Main Content */}
       <div ref={contentRef} className="flex min-w-0 flex-1 flex-col lg:h-screen lg:overflow-y-auto">
-        <header className="sticky top-0 z-20 border-b border-[#e6e5e0]/80 bg-[#f7f7f5]/85 px-4 py-3 backdrop-blur-md sm:px-8">
+        <header className="sticky top-0 z-20 border-b border-[#e6e5e0]/80 bg-[#F1F5F9]/85 px-4 py-3 backdrop-blur-md sm:px-8">
           <div className="flex min-h-[3.5rem] items-center justify-between gap-3 sm:gap-4">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <button

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import StatCard from '../components/StatCard';
 import api from '../api/axios';
 import { formatDateRange, todayISO } from '../utils/dates';
 import Modal from '../components/Modal';
@@ -293,10 +294,10 @@ const ManageExpos = () => {
   const filtered = sorted.filter((x) => `${x.title} ${x.location} ${x.theme}`.toLowerCase().includes(q));
 
   const stats = [
-    { label: 'Total Expos', value: expos.length, note: 'All expos in the system' },
-    { label: 'Upcoming', value: expos.filter((x) => expoStatus(x, today) === 'Upcoming').length, note: 'Not started yet' },
-    { label: 'Live Now', value: expos.filter((x) => expoStatus(x, today) === 'Live').length, note: 'Running today' },
-    { label: 'Registrations', value: expos.reduce((sum, x) => sum + (x.attendeeCount || 0), 0), note: 'Attendee passes, all expos' },
+    { label: 'Total Expos', value: expos.length, note: 'All expos in the system', icon: 'calendar', tone: 'indigo' },
+    { label: 'Upcoming', value: expos.filter((x) => expoStatus(x, today) === 'Upcoming').length, note: 'Not started yet', icon: 'clock', tone: 'sky' },
+    { label: 'Live Now', value: expos.filter((x) => expoStatus(x, today) === 'Live').length, note: 'Running today', icon: 'live', tone: 'emerald' },
+    { label: 'Registrations', value: expos.reduce((sum, x) => sum + (x.attendeeCount || 0), 0), note: 'Attendee passes, all expos', icon: 'ticket', tone: 'amber' },
   ];
 
   return (
@@ -308,31 +309,25 @@ const ManageExpos = () => {
       )}
 
       {/* Header */}
-      <div className="rounded-2xl bg-[#192334] px-6 py-5 text-white shadow-[0_12px_28px_rgba(25,35,52,0.12)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="rounded-2xl border border-l-4 border-[#C7D2FE] border-l-[#4F46E5] bg-[#EEF2FF] text-[#0F172A] px-6 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <span className="inline-block rounded-full border border-[#e2bd82]/35 bg-[#e2bd82]/10 px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#e2bd82]">
+          <span className="inline-block rounded-full border border-[#B45309]/30 bg-white px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#B45309]">
             Organizer Control Center
           </span>
           <h1 className="mt-2 text-2xl sm:text-3xl font-semibold tracking-tight">
-            Manage <span className="font-serif italic text-[#e2bd82]">Expos</span>
+            Manage <span className="font-serif italic text-[#B45309]">Expos</span>
           </h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-300">Create, edit and delete expos, and set up the booths on each floor plan.</p>
+          <p className="mt-1 text-xs sm:text-sm text-[#475569]">Create, edit and delete expos, and set up the booths on each floor plan.</p>
         </div>
         <button type="button" onClick={openCreate}
-          className="shrink-0 rounded-xl bg-[#e2bd82] px-5 py-3 text-sm font-bold text-[#192334] shadow-md transition hover:bg-[#edd09f]">
+          className="shrink-0 rounded-xl bg-[#192334] px-5 py-3 text-sm font-bold text-white shadow-md transition hover:bg-[#2b3d55]">
           + Create Expo
         </button>
       </div>
 
       {/* Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map((s) => (
-          <div key={s.label} className="rounded-2xl bg-[#192334] p-5 text-white">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-300">{s.label}</p>
-            <p className="mt-2 text-2xl font-semibold text-[#e2bd82]">{s.value}</p>
-            <p className="mt-1 text-xs text-slate-300">{s.note}</p>
-          </div>
-        ))}
+        {stats.map((s) => <StatCard key={s.label} {...s} />)}
       </div>
 
       {/* Search */}

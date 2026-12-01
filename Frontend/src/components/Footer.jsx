@@ -26,7 +26,7 @@ const Footer = () => {
             <img
               src="/footer-logo-transparent.png"
               alt="EventSphere"
-              className="h-12 w-48 object-contain drop-shadow-[0_2px_5px_rgba(147,112,219,0.55)]"
+              className="h-12 w-48 object-contain"
             />
             <p className="text-[#94A3B8] mt-3 max-w-md text-sm leading-relaxed">
               The next-generation expo and event management platform connecting organizers, exhibitors, and global attendees in one seamless space.

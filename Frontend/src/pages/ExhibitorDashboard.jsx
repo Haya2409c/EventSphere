@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import StatCard from '../components/StatCard';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { formatDateRange } from '../utils/dates';
@@ -31,10 +32,10 @@ const ExhibitorDashboard = () => {
   const nextBooth = [...booked].sort((a, b) => (a.expo?.startDate || '').localeCompare(b.expo?.startDate || ''))[0];
 
   const stats = [
-    { label: 'Confirmed booths', value: booked.length, accent: 'text-[#4338b8]' },
-    { label: 'Waiting for approval', value: pending.length, accent: 'text-[#7a5f35]' },
-    { label: 'Booth views', value: totalViews, accent: 'text-[#2f573b]' },
-    { label: 'Unread messages', value: unread, accent: 'text-[#192334]' },
+    { label: 'Confirmed booths', value: booked.length, icon: 'check', tone: 'emerald' },
+    { label: 'Waiting for approval', value: pending.length, icon: 'clock', tone: 'amber' },
+    { label: 'Booth views', value: totalViews, icon: 'eye', tone: 'sky' },
+    { label: 'Unread messages', value: unread, icon: 'chat', tone: 'indigo' },
   ];
 
   const actions = [
@@ -46,34 +47,32 @@ const ExhibitorDashboard = () => {
   return (
     <div className="space-y-8 pb-12">
       {/* Hero */}
-      <section className="relative overflow-hidden rounded-[2rem] bg-[#192334] p-6 text-white sm:p-10">
-        <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full border border-white/10" />
-        <div className="pointer-events-none absolute right-12 top-12 h-48 w-48 rounded-full bg-[#d5a35b]/20 blur-3xl" />
+      <section className="relative overflow-hidden rounded-[2rem] border border-l-4 border-[#C7D2FE] border-l-[#4F46E5] bg-[#EEF2FF] text-[#0F172A] p-6 sm:p-10">
         <div className="relative max-w-xl">
           <div className="mb-4 flex flex-wrap items-center gap-2.5">
-            <span className="rounded-full border border-[#e2bd82]/40 bg-[#e2bd82]/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#e2bd82]">
+            <span className="rounded-full border border-[#B45309]/30 bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#B45309]">
               {nextBooth ? `Booth ${nextBooth.boothNumber}` : 'No booth yet'}
             </span>
             {nextBooth?.expo && (
-              <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-medium text-slate-200">{nextBooth.expo.title}</span>
+              <span className="rounded-full bg-white px-3 py-1 text-[11px] font-medium text-[#334155]">{nextBooth.expo.title}</span>
             )}
           </div>
           <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
             Welcome, {user?.companyName || user?.name}.{' '}
-            <span className="font-serif font-normal italic text-[#e2bd82]">
+            <span className="font-serif font-normal italic text-[#B45309]">
               {nextBooth ? 'Your booth is confirmed.' : 'Let’s get you a booth.'}
             </span>
           </h1>
-          <p className="mt-3 text-sm leading-6 text-slate-300">
+          <p className="mt-3 text-sm leading-6 text-[#475569]">
             {nextBooth
               ? `${formatDateRange(nextBooth.expo?.startDate, nextBooth.expo?.endDate)} · ${nextBooth.expo?.location}`
               : 'Complete your company profile, then request a free booth on an expo floor plan.'}
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link to="/exhibitor/booths" className="rounded-xl bg-[#e2bd82] px-5 py-3 text-xs font-semibold text-[#192334] transition hover:bg-[#ebd09f]">
+            <Link to="/exhibitor/booths" className="rounded-xl bg-[#192334] px-5 py-3 text-xs font-semibold text-white transition hover:bg-[#2b3d55]">
               {nextBooth ? 'Manage my booth' : 'Request a booth'}
             </Link>
-            <Link to={`/exhibitors`} className="rounded-xl border border-white/20 bg-white/5 px-5 py-3 text-xs font-semibold text-white transition hover:bg-white/10">
+            <Link to={`/exhibitors`} className="rounded-xl border border-[#CBD5E1] bg-white px-5 py-3 text-xs font-semibold text-[#0F172A] transition hover:bg-[#F8FAFC]">
               See the public exhibitor list →
             </Link>
           </div>
@@ -87,12 +86,7 @@ const ExhibitorDashboard = () => {
       {/* KPIs */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((stat) => (
-          <div key={stat.label} className="rounded-2xl border border-[#e6e5e0] bg-white p-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#525b65]">{stat.label}</p>
-            <p className={`mt-4 text-3xl font-semibold tracking-tight ${stat.accent}`}>
-              {status === 'loading' ? '…' : stat.value}
-            </p>
-          </div>
+          <StatCard key={stat.label} {...stat} value={status === 'loading' ? '…' : stat.value} />
         ))}
       </div>
 
