@@ -1,268 +1,289 @@
-import React, { useState } from 'react';
-import ScrollReveal from '../components/ScrollReveal';
+import React, { useEffect, useState } from 'react';
+import api from '../api/axios';
+import BoothFloorPlan from '../components/BoothFloorPlan';
+import { formatDateRange, todayISO } from '../utils/dates';
 
-const initialBooths = [
-  { code: 'A12', hall: 'Hall A • Tech Zone', size: '20×20 ft', status: 'Assigned', price: '$4,800', x: '24%', y: '34%', note: 'Your current active corner booth near main aisle.' },
-  { code: 'A13', hall: 'Hall A • Tech Zone', size: '15×15 ft', status: 'Available', price: '$2,900', x: '44%', y: '34%', note: 'Includes 20A power drop and dual spotlights.' },
-  { code: 'A14', hall: 'Hall A • Tech Zone', size: '15×15 ft', status: 'Reserved', price: '$2,900', x: '64%', y: '34%', note: 'Temporarily held for another exhibitor.' },
-  { code: 'B02', hall: 'Hall B • AI & Cloud', size: '20×20 ft', status: 'Available', price: '$4,500', x: '34%', y: '66%', note: 'High-visibility lounge-adjacent space.' },
-  { code: 'B04', hall: 'Hall B • AI & Cloud', size: '15×15 ft', status: 'Available', price: '$2,750', x: '58%', y: '66%', note: 'Ideal for live product demos and kiosks.' },
-  { code: 'B06', hall: 'Hall B • AI & Cloud', size: '25×25 ft', status: 'Reserved', price: '$6,200', x: '78%', y: '66%', note: 'Island showcase under review.' },
-];
+const inputClass =
+  'w-full rounded-xl border border-[#e6e5e0] bg-[#fafaf8] px-3.5 py-2.5 text-sm text-[#192334] placeholder:text-[#687078] outline-none focus:border-[#192334] focus:bg-white';
 
-const statusBadge = {
-  Assigned: 'bg-[#5145CD]/10 text-[#5145CD] border-[#5145CD]/30',
-  Available: 'bg-[#edf3ed] text-[#42664d] border-[#42664d]/30',
-  Reserved: 'bg-[#f3f0e9] text-[#80643a] border-[#80643a]/30',
+const errorMessage = (err, fallback) => err.response?.data?.message || fallback;
+
+const statusInfo = {
+  pending: { label: 'Waiting for admin approval', style: 'bg-amber-50 text-amber-800 border-amber-200' },
+  booked: { label: 'Confirmed', style: 'bg-[#edf3ed] text-[#2f573b] border-[#b7d4bf]' },
+};
+
+// Products + staff editor for one booked booth
+const BoothDetailsEditor = ({ booth, onSaved }) => {
+  const [products, setProducts] = useState(booth.productsShowcase || '');
+  const [staff, setStaff] = useState(booth.staff || []);
+  const [newStaff, setNewStaff] = useState({ name: '', role: '' });
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState(null); // { ok, text }
+
+  const addStaff = () => {
+    if (!newStaff.name.trim()) return;
+    setStaff([...staff, { name: newStaff.name.trim(), role: newStaff.role.trim() }]);
+    setNewStaff({ name: '', role: '' });
+  };
+
+  const save = async () => {
+    setSaving(true);
+    setMessage(null);
+    try {
+      const { data } = await api.put(`/booths/${booth._id}/details`, { productsShowcase: products, staff });
+      onSaved({ ...data, expo: booth.expo });
+      setMessage({ ok: true, text: 'Saved' });
+    } catch (err) {
+      setMessage({ ok: false, text: errorMessage(err, 'Could not save.') });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="mt-4 space-y-4 border-t border-[#efefeb] pt-4">
+      <label className="block space-y-1.5">
+        <span className="text-xs font-semibold text-[#192334]">Products on show</span>
+        <textarea rows={2} maxLength={500} className={inputClass} value={products}
+          placeholder="Solar chargers, smart meters…" onChange={(e) => setProducts(e.target.value)} />
+      </label>
+
+      <div>
+        <p className="text-xs font-semibold text-[#192334]">Booth staff ({staff.length})</p>
+        {staff.length > 0 && (
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {staff.map((p, i) => (
+              <li key={`${p.name}-${i}`} className="inline-flex items-center gap-2 rounded-full bg-[#f3f0e9] px-3 py-1 text-xs text-[#192334]">
+                {p.name}{p.role && <span className="text-[#525b65]">· {p.role}</span>}
+                <button type="button" aria-label={`Remove ${p.name}`} onClick={() => setStaff(staff.filter((_, j) => j !== i))}
+                  className="font-bold text-[#7a5f35] hover:text-red-800">×</button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+          <input className={inputClass} placeholder="Name" value={newStaff.name} aria-label="Staff name"
+            onChange={(e) => setNewStaff({ ...newStaff, name: e.target.value })}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addStaff(); } }} />
+          <input className={inputClass} placeholder="Role (optional)" value={newStaff.role} aria-label="Staff role"
+            onChange={(e) => setNewStaff({ ...newStaff, role: e.target.value })}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addStaff(); } }} />
+          <button type="button" onClick={addStaff} disabled={staff.length >= 20}
+            className="shrink-0 rounded-xl border border-[#e6e5e0] px-4 py-2.5 text-xs font-semibold text-[#192334] hover:border-[#192334] disabled:opacity-50">
+            + Add
+          </button>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3">
+        <button type="button" onClick={save} disabled={saving}
+          className="rounded-xl bg-[#192334] px-5 py-2.5 text-xs font-semibold text-[#e2bd82] hover:bg-[#24324a] disabled:opacity-60">
+          {saving ? 'Saving…' : 'Save booth details'}
+        </button>
+        {message && (
+          <span role="status" className={`text-xs font-semibold ${message.ok ? 'text-[#2f573b]' : 'text-red-800'}`}>
+            {message.ok ? '✓ ' : ''}{message.text}
+          </span>
+        )}
+      </div>
+    </div>
+  );
 };
 
 const BoothManagement = () => {
-  const [booths, setBooths] = useState(initialBooths);
-  const [selectedCode, setSelectedCode] = useState('A12');
-  const [zoom, setZoom] = useState(1);
+  const [myBooths, setMyBooths] = useState([]);
+  const [expos, setExpos] = useState([]);
+  const [expoId, setExpoId] = useState('');
+  const [booths, setBooths] = useState([]);
+  const [status, setStatus] = useState('loading'); // loading | ready | error
+  const [note, setNote] = useState('');
+  const [requesting, setRequesting] = useState(false);
+  const [error, setError] = useState('');
   const [toast, setToast] = useState('');
 
-  const selectedBooth = booths.find((b) => b.code === selectedCode) || booths[0];
-  const currentBooth = booths.find((b) => b.status === 'Assigned') || booths[0];
+  // My booths + expos that haven't ended yet
+  useEffect(() => {
+    Promise.all([api.get('/booths/mine'), api.get('/expos')])
+      .then(([mine, expoRes]) => {
+        const today = todayISO();
+        const open = expoRes.data
+          .filter((x) => (x.endDate || x.startDate) >= today)
+          .sort((a, b) => a.startDate.localeCompare(b.startDate));
+        setMyBooths(mine.data);
+        setExpos(open);
+        setExpoId(open[0]?._id || '');
+        setStatus('ready');
+      })
+      .catch(() => setStatus('error'));
+  }, []);
 
-  const handleRequestBooth = (code) => {
-    setBooths((prev) =>
-      prev.map((b) => (b.code === code ? { ...b, status: 'Reserved' } : b))
-    );
-    setToast(`Booth ${code} reservation request submitted`);
+  // Booths of the chosen expo
+  useEffect(() => {
+    if (!expoId) return;
+    api.get(`/booths/expo/${expoId}`)
+      .then(({ data }) => setBooths(data))
+      .catch(() => setError('Could not load the floor plan.'));
+  }, [expoId]);
+
+  const showToast = (msg) => {
+    setToast(msg);
     setTimeout(() => setToast(''), 3000);
+  };
+
+  const handleRequest = async (booth) => {
+    setRequesting(true);
+    setError('');
+    try {
+      const { data } = await api.put(`/booths/${booth._id}/request`, { productsShowcase: note });
+      const expo = expos.find((x) => x._id === expoId);
+      setBooths((list) => list.map((b) => (b._id === booth._id ? { ...b, status: 'pending' } : b)));
+      setMyBooths((list) => [...list, { ...data.booth, expo }]);
+      setNote('');
+      showToast(`Booth ${booth.boothNumber} requested — waiting for admin approval`);
+    } catch (err) {
+      setError(errorMessage(err, 'Could not request this booth.'));
+    } finally {
+      setRequesting(false);
+    }
+  };
+
+  const updateMyBooth = (updated) =>
+    setMyBooths((list) => list.map((b) => (b._id === updated._id ? updated : b)));
+
+  const expo = expos.find((x) => x._id === expoId);
+  const bookedCount = myBooths.filter((b) => b.status === 'booked').length;
+  const pendingCount = myBooths.filter((b) => b.status === 'pending').length;
+  const totalViews = myBooths.reduce((sum, b) => sum + (b.views || 0), 0);
+
+  const stats = [
+    { label: 'Confirmed booths', value: bookedCount },
+    { label: 'Waiting for approval', value: pendingCount },
+    { label: 'Booth views', value: totalViews },
+  ];
+
+  // Button under the selected booth on the floor plan
+  const renderAction = (booth) => {
+    if (booth.status !== 'available') {
+      return (
+        <button type="button" disabled className="w-full cursor-not-allowed rounded-lg bg-[#E2E8F0] py-3 font-semibold text-[#64748B]">
+          {booth.status === 'pending' ? 'Already requested' : 'Not available'}
+        </button>
+      );
+    }
+    return (
+      <div className="space-y-3">
+        <label className="block space-y-1.5">
+          <span className="text-xs font-semibold text-[#192334]">What will you show? (optional)</span>
+          <textarea rows={2} maxLength={500} className={inputClass} value={note} onChange={(e) => setNote(e.target.value)} />
+        </label>
+        <button type="button" onClick={() => handleRequest(booth)} disabled={requesting}
+          className="w-full rounded-lg bg-[#5145CD] py-3 font-semibold text-white shadow-md transition hover:bg-[#4338b8] disabled:opacity-60">
+          {requesting ? 'Sending…' : `Request Booth ${booth.boothNumber}`}
+        </button>
+        {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-800">{error}</p>}
+      </div>
+    );
   };
 
   return (
     <div className="space-y-6 pb-12 sm:space-y-8">
       {toast && (
-        <div
-          role="status"
-          className="fixed bottom-6 right-6 z-50 rounded-xl border border-white/10 bg-[#192334] px-5 py-3 text-xs font-semibold text-[#e2bd82] shadow-xl"
-        >
+        <div role="status" className="fixed bottom-6 right-6 z-50 rounded-xl border border-white/10 bg-[#192334] px-5 py-3 text-xs font-semibold text-[#e2bd82] shadow-xl">
           ✓ {toast}
         </div>
       )}
 
-      {/* Page Hero */}
-      <ScrollReveal y={18}>
-        <section className="relative overflow-hidden rounded-2xl bg-[#192334] px-5 py-5 text-white shadow-[0_12px_30px_rgba(25,35,52,0.14)] sm:px-6 sm:py-6">
-          <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#e2bd82]/15 blur-2xl" />
-          <div className="pointer-events-none absolute bottom-0 right-20 h-24 w-24 rounded-full border border-white/10" />
-          <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div className="min-w-0">
-              <span className="inline-flex items-center rounded-full border border-[#e2bd82]/35 bg-[#e2bd82]/10 px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#e2bd82]">
-                Booth Operations
-              </span>
-              <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-                Floor Map &amp;{' '}
-                <span className="font-serif italic font-normal text-[#e2bd82]">Booth Space</span>
-              </h2>
-              <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-300">
-                Review your assigned booth, inspect nearby spaces, and request available spots directly from the interactive hall map.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-slate-200">
-                <span className="mr-2 h-2 w-2 rounded-full bg-[#42664d]" aria-hidden="true" />
-                Booth {currentBooth.code} assigned
-              </span>
-              <span className="inline-flex items-center rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-slate-200">
-                {booths.filter((b) => b.status === 'Available').length} open nearby
-              </span>
-            </div>
+      {/* Header */}
+      <section className="rounded-2xl bg-[#192334] px-5 py-5 text-white shadow-[0_12px_30px_rgba(25,35,52,0.14)] sm:px-6 sm:py-6">
+        <span className="inline-flex rounded-full border border-[#e2bd82]/35 bg-[#e2bd82]/10 px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#e2bd82]">
+          Booth Operations
+        </span>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+          Floor Map &amp; <span className="font-serif italic font-normal text-[#e2bd82]">Booth Space</span>
+        </h1>
+        <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-300">
+          See your booths, add your products and staff, and request a free booth on an expo floor plan.
+        </p>
+      </section>
+
+      {status === 'loading' ? (
+        <p className="py-14 text-center text-sm text-[#525b65]">Loading your booths…</p>
+      ) : status === 'error' ? (
+        <p className="py-14 text-center text-sm text-red-800">Could not load your booths. Please refresh the page.</p>
+      ) : (
+        <>
+          {/* Summary */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {stats.map((s) => (
+              <div key={s.label} className="rounded-2xl bg-[#192334] p-5 text-white">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-300">{s.label}</p>
+                <p className="mt-2 text-2xl font-semibold text-[#e2bd82]">{s.value}</p>
+              </div>
+            ))}
           </div>
-        </section>
-      </ScrollReveal>
 
-      {/* Summary Cards */}
-      <ScrollReveal stagger={0.08} y={24} className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-white/10 bg-[#192334] p-5 text-white shadow-[0_10px_28px_rgba(25,35,52,0.12)]">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Assigned Booth</p>
-          <p className="mt-2 text-2xl font-semibold text-white">Booth {currentBooth.code}</p>
-          <p className="mt-1 text-xs text-slate-300">{currentBooth.hall}</p>
-        </div>
-
-        <div className="rounded-2xl border border-white/10 bg-[#192334] p-5 text-white shadow-[0_10px_28px_rgba(25,35,52,0.12)]">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Dimensions</p>
-          <p className="mt-2 text-2xl font-semibold text-[#e2bd82]">{currentBooth.size}</p>
-          <p className="mt-1 text-xs text-slate-300">Corner visibility</p>
-        </div>
-
-        <div className="rounded-2xl border border-white/10 bg-[#192334] p-5 text-white shadow-[0_10px_28px_rgba(25,35,52,0.12)]">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Booking Status</p>
-          <p className="mt-2 text-2xl font-semibold text-[#e2bd82]">Confirmed</p>
-          <p className="mt-1 text-xs text-slate-300">Badge &amp; pass quota active</p>
-        </div>
-
-        <div className="rounded-2xl border border-white/10 bg-[#192334] p-5 text-white shadow-[0_10px_28px_rgba(25,35,52,0.12)]">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Open Spaces</p>
-          <p className="mt-2 text-2xl font-semibold text-white">
-            {booths.filter((b) => b.status === 'Available').length} Booths
-          </p>
-          <p className="mt-1 text-xs text-slate-300">Available for expansion</p>
-        </div>
-      </ScrollReveal>
-
-      {/* Interactive Floor Map + Details Panel */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <ScrollReveal y={28} className="lg:col-span-8">
-          <section className="h-full rounded-2xl border border-[#e6e5e0] bg-white p-6 shadow-[0_8px_28px_rgba(25,35,52,0.04)] flex flex-col justify-between">
-            <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9a8058]">
-                  Interactive Floor Plan
-                </p>
-                <h3 className="text-xl font-semibold text-[#192334]">Select a Booth to Inspect</h3>
-              </div>
-
-              {/* Zoom & Reset */}
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  aria-label="Zoom out"
-                  onClick={() => setZoom((z) => Math.max(0.85, +(z - 0.15).toFixed(2)))}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#e6e5e0] bg-[#fafaf8] text-sm font-bold text-[#192334] transition hover:bg-[#efefeb] focus:outline-none focus-visible:ring-[3px] focus-visible:ring-[#192334]/10"
-                >
-                  −
-                </button>
-                <span className="w-12 text-center text-xs font-semibold text-[#687078]">
-                  {Math.round(zoom * 100)}%
-                </span>
-                <button
-                  type="button"
-                  aria-label="Zoom in"
-                  onClick={() => setZoom((z) => Math.min(1.4, +(z + 0.15).toFixed(2)))}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#e6e5e0] bg-[#fafaf8] text-sm font-bold text-[#192334] transition hover:bg-[#efefeb] focus:outline-none focus-visible:ring-[3px] focus-visible:ring-[#192334]/10"
-                >
-                  +
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setZoom(1)}
-                  className="h-9 rounded-lg border border-[#e6e5e0] bg-[#fafaf8] px-3 text-xs font-semibold text-[#192334] transition hover:bg-[#efefeb] focus:outline-none focus-visible:ring-[3px] focus-visible:ring-[#192334]/10"
-                >
-                  Reset
-                </button>
-              </div>
-            </div>
-
-            {/* Legend */}
-            <div className="flex flex-wrap gap-4 mb-4 text-xs font-medium text-[#475569]">
-              <span className="inline-flex items-center gap-2">
-                <span className="h-3 w-3 rounded-full bg-[#5145CD]" /> Assigned (Yours)
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <span className="h-3 w-3 rounded-full bg-[#42664d]" /> Available
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <span className="h-3 w-3 rounded-full bg-[#e2bd82]" /> Reserved
-              </span>
-            </div>
-
-            {/* Canvas */}
-            <div className="relative h-72 sm:h-80 rounded-2xl border border-[#e6e5e0] bg-[#fafaf8] overflow-hidden">
-              <div
-                style={{ transform: `scale(${zoom})`, transformOrigin: 'center' }}
-                className="w-full h-full relative transition-transform duration-200"
-              >
-                <div
-                  className="absolute inset-0 opacity-45"
-                  style={{
-                    backgroundImage:
-                      'linear-gradient(to right, #e6e5e0 1px, transparent 1px), linear-gradient(to bottom, #e6e5e0 1px, transparent 1px)',
-                    backgroundSize: '28px 28px',
-                  }}
-                />
-                <span className="absolute top-3 left-3 rounded-md bg-white border border-[#e6e5e0] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#192334]">
-                  Hall A • Tech Zone
-                </span>
-                <span className="absolute bottom-3 left-3 rounded-md bg-white border border-[#e6e5e0] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#192334]">
-                  Hall B • AI & Cloud
-                </span>
-
-                {booths.map((booth) => {
-                  const isSelected = booth.code === selectedCode;
-                  const pinClasses =
-                    booth.status === 'Assigned'
-                      ? 'bg-[#5145CD] text-white'
-                      : booth.status === 'Available'
-                      ? 'bg-[#42664d] text-white'
-                      : 'bg-[#e2bd82] text-[#192334]';
-
-                  return (
-                    <button
-                      key={booth.code}
-                      type="button"
-                      onClick={() => setSelectedCode(booth.code)}
-                      aria-label={`Select booth ${booth.code}, ${booth.status}`}
-                      aria-pressed={isSelected}
-                      style={{ left: booth.x, top: booth.y }}
-                      className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-xl px-3.5 py-2 text-xs font-bold shadow-sm transition hover:scale-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#192334]/20 ${pinClasses} ${
-                        isSelected ? 'z-10 scale-110 ring-4 ring-[#192334]/20' : ''
-                      }`}
-                    >
-                      {booth.code}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
-        </ScrollReveal>
-
-        {/* Details Panel */}
-        <ScrollReveal y={28} delay={0.1} className="lg:col-span-4">
-          <div className="h-full rounded-2xl border border-[#e6e5e0] bg-white p-6 shadow-[0_8px_28px_rgba(25,35,52,0.04)] flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9a8058]">
-                  Booth Specification
-                </span>
-                <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${statusBadge[selectedBooth.status]}`}>
-                  {selectedBooth.status}
-                </span>
-              </div>
-
-              <h4 className="mt-3 text-2xl font-semibold text-[#192334]">Booth {selectedBooth.code}</h4>
-              <p className="text-xs font-medium text-[#687078] mt-0.5">{selectedBooth.hall}</p>
-
-              <dl className="mt-5 space-y-3 border-t border-[#efefeb] pt-4 text-xs">
-                <div className="flex justify-between">
-                  <dt className="text-[#737980]">Dimensions</dt>
-                  <dd className="font-semibold text-[#192334]">{selectedBooth.size}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-[#737980]">Package Rate</dt>
-                  <dd className="font-semibold text-[#192334]">{selectedBooth.price}</dd>
-                </div>
-              </dl>
-
-              <p className="mt-4 rounded-xl bg-[#fafaf8] border border-[#e6e5e0] p-3.5 text-xs leading-5 text-[#475569]">
-                {selectedBooth.note}
+          {/* My booths */}
+          <section aria-labelledby="my-booths">
+            <h2 id="my-booths" className="mb-3 text-lg font-semibold text-[#192334]">My booths</h2>
+            {myBooths.length === 0 ? (
+              <p className="rounded-2xl border border-dashed border-[#c9bea9] bg-white px-6 py-10 text-center text-sm text-[#525b65]">
+                You don’t have a booth yet. Pick a free one on the floor plan below.
               </p>
-            </div>
+            ) : (
+              <ul className="space-y-4">
+                {myBooths.map((b) => (
+                  <li key={b._id} className="rounded-2xl border border-[#e6e5e0] bg-white p-5">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-wider text-[#7a5f35]">{b.expo?.title}</p>
+                        <h3 className="mt-0.5 text-lg font-semibold text-[#192334]">
+                          Booth {b.boothNumber} <span className="text-sm font-normal text-[#525b65]">· {b.floorSection} · {b.size}</span>
+                        </h3>
+                        {b.expo && <p className="text-xs text-[#525b65]">📅 {formatDateRange(b.expo.startDate, b.expo.endDate)} · 📍 {b.expo.location}</p>}
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span className="text-xs text-[#525b65]">👁 {b.views || 0} views</span>
+                        <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${statusInfo[b.status]?.style}`}>
+                          {statusInfo[b.status]?.label || b.status}
+                        </span>
+                      </div>
+                    </div>
+                    {b.status === 'booked' ? (
+                      <BoothDetailsEditor booth={b} onSaved={updateMyBooth} />
+                    ) : (
+                      b.productsShowcase && <p className="mt-3 text-xs text-[#525b65]">Your note: {b.productsShowcase}</p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
-            <div className="mt-6">
-              {selectedBooth.status === 'Available' ? (
-                <button
-                  type="button"
-                  onClick={() => handleRequestBooth(selectedBooth.code)}
-                  className="w-full rounded-xl bg-[#192334] py-3 text-xs font-semibold text-white transition hover:bg-[#5145CD] focus:outline-none focus-visible:ring-[3px] focus-visible:ring-[#5145CD]/30"
-                >
-                  Request Booth {selectedBooth.code} →
-                </button>
-              ) : (
-                <div className="rounded-xl bg-[#f7f7f5] py-3 text-center text-xs font-semibold text-[#687078]">
-                  {selectedBooth.status === 'Assigned'
-                    ? 'Currently assigned to your company'
-                    : 'Not available for booking'}
-                </div>
+          {/* Request a booth */}
+          <section aria-labelledby="request-booth" className="rounded-2xl border border-[#e6e5e0] bg-white">
+            <div className="flex flex-col gap-3 px-6 pt-6 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <h2 id="request-booth" className="text-lg font-semibold text-[#192334]">Request a booth</h2>
+                {expo && <p className="text-xs text-[#525b65]">📅 {formatDateRange(expo.startDate, expo.endDate)} · 📍 {expo.location}</p>}
+              </div>
+              {expos.length > 0 && (
+                <label className="flex flex-col gap-1 text-xs text-[#525b65]">
+                  Expo
+                  <select value={expoId} onChange={(e) => setExpoId(e.target.value)} className={`${inputClass} sm:w-72`}>
+                    {expos.map((x) => <option key={x._id} value={x._id}>{x.title}</option>)}
+                  </select>
+                </label>
               )}
             </div>
-          </div>
-        </ScrollReveal>
-      </div>
+            {expos.length === 0 ? (
+              <p className="px-6 py-10 text-center text-sm text-[#525b65]">No upcoming expos to book right now.</p>
+            ) : (
+              <BoothFloorPlan key={expoId} booths={booths} hallName={`${expo?.title} — ${expo?.location}`} renderAction={renderAction} />
+            )}
+          </section>
+        </>
+      )}
     </div>
   );
 };

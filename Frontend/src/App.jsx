@@ -12,6 +12,7 @@ import Expos from './pages/Expos';
 import ExpoDetails from './pages/ExpoDetails';
 import Exhibitors from './pages/Exhibitors';
 import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 import ProtectedRoute from './components/ProtectedRoute';
 import ExhibitorLayout from './layouts/ExhibitorLayout';
 import ExhibitorDashboard from './pages/ExhibitorDashboard';
@@ -42,6 +43,7 @@ function App() {
         {/* Public Routes with Navbar */}
         <Route element={<PublicLayout />}>
         <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password/:token" element={<ResetPassword />} />
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />

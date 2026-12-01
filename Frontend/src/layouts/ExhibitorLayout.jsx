@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { exploreSection } from './exploreNav';
 
 const navSections = [
   {
@@ -34,6 +35,7 @@ const navSections = [
       },
     ],
   },
+  exploreSection,
 ];
 
 const ExhibitorLayout = () => {
@@ -128,9 +130,9 @@ const ExhibitorLayout = () => {
 
         <div className="shrink-0 space-y-3 border-t border-white/10 p-4">
           <div className="rounded-xl bg-white/5 p-3.5 border border-white/10">
-            <p className="text-[11px] uppercase tracking-wider text-[#e2bd82] font-semibold">Assigned Booth</p>
-            <p className="mt-1 text-sm font-semibold text-white">Booth A12 • Tech Zone</p>
-            <p className="text-xs text-slate-400">Approved & Active</p>
+            <p className="text-[11px] uppercase tracking-wider text-[#e2bd82] font-semibold">Account Status</p>
+            <p className="mt-1 text-sm font-semibold text-white">{user?.isApproved ? 'Approved exhibitor' : 'Under review'}</p>
+            <p className="text-xs text-slate-400">{user?.isApproved ? 'You can request booths' : 'Booth booking opens after approval'}</p>
           </div>
 
           <button
@@ -179,10 +181,10 @@ const ExhibitorLayout = () => {
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
               <span className="hidden items-center gap-2 rounded-full border border-[#dfe9e2] bg-white px-3 py-1.5 text-xs font-semibold text-[#42664d] shadow-sm md:inline-flex">
                 <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#42664d]/40" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#42664d]" />
+                  <span className={`absolute inline-flex h-full w-full animate-ping rounded-full ${user?.isApproved ? 'bg-[#42664d]/40' : 'bg-amber-500/40'}`} />
+                  <span className={`relative inline-flex h-2 w-2 rounded-full ${user?.isApproved ? 'bg-[#42664d]' : 'bg-amber-600'}`} />
                 </span>
-                Live on Floor Plan
+                {user?.isApproved ? 'Approved' : 'Under review'}
               </span>
 
               <div className="hidden h-8 w-px bg-[#e6e5e0] sm:block" aria-hidden="true" />

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { exploreSection } from './exploreNav';
 
 const navSections = [
   {
@@ -19,11 +20,12 @@ const navSections = [
       },
       {
         to: '/attendee/floor-map',
-        label: '3D Floor Map',
+        label: 'Floor Map',
         icon: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z M8.5 12.5l3.5-3.5l3.5 3.5 M12 9v6',
       },
     ],
   },
+  exploreSection,
 ];
 
 const AttendeeLayout = () => {
@@ -133,7 +135,7 @@ const AttendeeLayout = () => {
           <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[#e2bd82]">Pass Status</p>
             <p className="mt-1 text-sm font-semibold text-white">Passes ready</p>
-            <p className="text-xs text-slate-400">View your QR &amp; event details</p>
+            <p className="text-xs text-slate-400">View your pass &amp; event details</p>
           </div>
 
           <button

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import api from '../api/axios';
 
 const ForgotPassword = () => {
   const location = useLocation();
@@ -7,6 +8,7 @@ const ForgotPassword = () => {
   const [touched, setTouched] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [apiError, setApiError] = useState('');
 
   const emailError =
     touched && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
@@ -18,10 +20,16 @@ const ForgotPassword = () => {
     setTouched(true);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
 
+    setApiError('');
     setLoading(true);
-    await new Promise((resolve) => setTimeout(resolve, 700));
-    setLoading(false);
-    setSubmitted(true);
+    try {
+      await api.post('/auth/forgot-password', { email });
+      setSubmitted(true);
+    } catch (err) {
+      setApiError(err.response?.data?.message || 'Could not send the link. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -71,6 +79,12 @@ const ForgotPassword = () => {
                 />
                 {emailError && <p className="mt-1.5 text-xs text-red-600">{emailError}</p>}
               </div>
+
+              {apiError && (
+                <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+                  {apiError}
+                </p>
+              )}
 
               <button
                 type="submit"
