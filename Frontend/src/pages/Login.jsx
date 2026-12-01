@@ -64,7 +64,7 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f7f5] pt-20 grid grid-cols-1 lg:grid-cols-2">
+    <div className="min-h-screen bg-[#f7f7f5] grid grid-cols-1 lg:grid-cols-2">
       
       {/* Left Side: Editorial Brand Panel */}
       <div className="hidden lg:flex flex-col justify-between bg-[#192334] p-14 text-white relative overflow-hidden">
@@ -72,6 +72,9 @@ const Login = () => {
         <div className="pointer-events-none absolute right-10 bottom-16 h-64 w-64 rounded-full bg-[#d5a35b]/20 blur-3xl" />
 
         <div className="relative z-10">
+          <Link to="/" aria-label="EventSphere home" className="mb-16 inline-flex">
+            <img src="/footer-logo-transparent.png" alt="EventSphere" className="h-12 w-48 object-contain object-left" />
+          </Link>
           <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.22em] text-[#e2bd82]">
             <span className="h-px w-8 bg-[#e2bd82]" />
             EventSphere Access
@@ -84,16 +87,22 @@ const Login = () => {
           </p>
         </div>
 
-        <div className="relative z-10 rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-sm">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#e2bd82]">Quick Test Tip</p>
-          <p className="mt-2 text-xs text-slate-300 leading-5">
-            Use <span className="text-white font-medium">admin@eventsphere.com</span> for Admin Portal, or any email for Attendee access (min 6 chars password).
-          </p>
-        </div>
+        <p className="relative z-10 text-xs text-slate-400">
+          Role-based dashboards • Real-time booth availability • Instant pass confirmation
+        </p>
       </div>
 
       {/* Right Side: Clean Single-Column Form */}
       <div className="flex min-w-0 items-start justify-center px-4 py-6 sm:items-center sm:px-8 sm:py-12">
+        <div className="w-full max-w-md">
+          <div className="mb-5 flex items-center justify-between">
+            <Link to="/" aria-label="EventSphere home" className="lg:hidden">
+              <img src="/Logo-transparent.png" alt="EventSphere" className="h-10 w-36 object-cover" />
+            </Link>
+            <Link to="/" className="ml-auto inline-flex min-h-11 items-center text-sm font-semibold text-[#525b65] hover:text-[#192334]">
+              ← Back to home
+            </Link>
+          </div>
         <div className="w-full max-w-md rounded-2xl border border-[#e6e5e0] bg-white p-5 shadow-[0_12px_36px_rgba(25,35,52,0.05)] sm:p-8">
           <div className="mb-6 sm:mb-7">
             <h2 className="text-2xl font-semibold tracking-tight text-[#192334]">Sign in to your account</h2>
@@ -204,9 +213,10 @@ const Login = () => {
             </button>
           </form>
         </div>
+        </div>
       </div>
     </div>
   );
 };
 
-export default Login;
+export default Login;

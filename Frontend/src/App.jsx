@@ -30,7 +30,7 @@ import AttendeeFloorMap from './pages/AttendeeFloorMap';
 
 
 // Public Layout component jo sirf un pages par Navbar dikhayega
-const PublicLayout = () => {
+const PublicLayout = ({ showNav = true }) => {
   const { pathname } = useLocation();
 
   // New page → start at the top (else a footer link opens the next page at the bottom)
@@ -40,7 +40,7 @@ const PublicLayout = () => {
 
   return (
     <>
-      <Navbar />
+      {showNav && <Navbar />}
       <main>
         <Outlet />
       </main>
@@ -52,13 +52,17 @@ function App() {
   return (
     <div className="min-h-screen bg-background text-textMain font-sans">
       <Routes>
+        {/* Sign-in pages: no navbar (logo + "Back to home" link instead) */}
+        <Route element={<PublicLayout showNav={false} />}>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+        </Route>
+
         {/* Public Routes with Navbar */}
         <Route element={<PublicLayout />}>
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password/:token" element={<ResetPassword />} />
           <Route path="/" element={<Home />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
           <Route path="/expos" element={<Expos />} />
           <Route path="/exhibitors" element={<Exhibitors />} />
           <Route path="/expos/:id" element={<ExpoDetails />} />

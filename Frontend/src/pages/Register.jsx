@@ -79,7 +79,7 @@ const Register = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f7f5] pt-20 grid grid-cols-1 lg:grid-cols-2">
+    <div className="min-h-screen bg-[#f7f7f5] grid grid-cols-1 lg:grid-cols-2">
       
       {/* Left Brand Panel */}
       <div className="hidden lg:flex flex-col justify-between bg-[#192334] p-14 text-white relative overflow-hidden">
@@ -87,6 +87,9 @@ const Register = () => {
         <div className="pointer-events-none absolute right-10 bottom-16 h-64 w-64 rounded-full bg-[#d5a35b]/20 blur-3xl" />
 
         <div className="relative z-10">
+          <Link to="/" aria-label="EventSphere home" className="mb-16 inline-flex">
+            <img src="/footer-logo-transparent.png" alt="EventSphere" className="h-12 w-48 object-contain object-left" />
+          </Link>
           <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.22em] text-[#e2bd82]">
             <span className="h-px w-8 bg-[#e2bd82]" />
             Join EventSphere
@@ -106,6 +109,15 @@ const Register = () => {
 
       {/* Right Form Panel */}
       <div className="flex items-center justify-center px-4 py-12 sm:px-8">
+        <div className="w-full max-w-md">
+          <div className="mb-5 flex items-center justify-between">
+            <Link to="/" aria-label="EventSphere home" className="lg:hidden">
+              <img src="/Logo-transparent.png" alt="EventSphere" className="h-10 w-36 object-cover" />
+            </Link>
+            <Link to="/" className="ml-auto inline-flex min-h-11 items-center text-sm font-semibold text-[#525b65] hover:text-[#192334]">
+              ← Back to home
+            </Link>
+          </div>
         <div className="w-full max-w-md rounded-2xl border border-[#e6e5e0] bg-white p-8 shadow-[0_12px_36px_rgba(25,35,52,0.05)]">
           <div className="mb-6">
             <h2 className="text-2xl font-semibold tracking-tight text-[#192334]">Create your account</h2>
@@ -284,6 +296,7 @@ const Register = () => {
               {loading ? 'Creating account...' : 'Create account →'}
             </button>
           </form>
+        </div>
         </div>
       </div>
     </div>
