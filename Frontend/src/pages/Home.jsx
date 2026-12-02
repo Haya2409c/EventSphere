@@ -6,12 +6,14 @@ import BoothFloorPlan from '../components/BoothFloorPlan';
 import Footer from '../components/Footer';
 import { formatDateRange } from '../utils/dates';
 
-// Hall photos are only decoration; they rotate over the real expos
-const images = [
-  '/assets/frames/ezgif-frame-008.jpg',
-  '/assets/frames/ezgif-frame-025.jpg',
-  '/assets/frames/ezgif-frame-043.jpg',
-];
+// Card photo matches the expo theme (Unsplash photos); unknown themes get a general one
+const themeImage = (theme = '') => {
+  const t = theme.toLowerCase();
+  if (/tech|\bai\b|software/.test(t)) return '/assets/events/technology.jpg';
+  if (/food|beverage/.test(t)) return '/assets/events/food.jpg';
+  if (/educat|career|school/.test(t)) return '/assets/events/education.jpg';
+  return '/assets/events/general.jpg';
+};
 
 const Home = () => {
   const [expos, setExpos] = useState([]);
@@ -72,14 +74,14 @@ const Home = () => {
         )}
 
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {expos.map((expo, i) => (
+          {expos.map((expo) => (
             <article
               key={expo._id}
               className="group overflow-hidden rounded-2xl border border-slate-200/80 bg-white transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/5"
             >
               <div className="relative aspect-[16/10] overflow-hidden bg-slate-100">
                 <img
-                  src={images[i % images.length]}
+                  src={themeImage(expo.theme)}
                   alt=""
                   loading="lazy"
                   className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
