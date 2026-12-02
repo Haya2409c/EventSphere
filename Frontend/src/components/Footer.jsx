@@ -2,6 +2,9 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
+// Read once when the file loads (render must stay pure).
+const YEAR = new Date().getFullYear();
+
 const Footer = () => {
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
@@ -75,7 +78,7 @@ const Footer = () => {
         </div>
 
         <div className="pt-8 text-center text-xs text-[#64748B]">
-          © {new Date().getFullYear()} EventSphere Management. All rights reserved.
+          © {YEAR} EventSphere Management. All rights reserved.
         </div>
       </div>
     </footer>

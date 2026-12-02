@@ -20,7 +20,9 @@ const ExpoHall3DCanvas = ({
   const flightRef = useRef(null);
   const hallDataRef = useRef(null);
   const cameraModeRef = useRef(cameraMode);
-  cameraModeRef.current = cameraMode;
+  useEffect(() => {
+    cameraModeRef.current = cameraMode;
+  }, [cameraMode]);
 
   const [hoverTooltip, setHoverTooltip] = useState(null);
 
@@ -61,13 +63,6 @@ const ExpoHall3DCanvas = ({
     }
   }, [cameraMode, activeZoneId, selectedStall]);
 
-  // Sync selected stall color on InstancedMesh
-  useEffect(() => {
-    if (hallDataRef.current) {
-      hallDataRef.current.applyStallColors(selectedStall?.id || null);
-    }
-  }, [selectedStall]);
-
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -100,7 +95,6 @@ const ExpoHall3DCanvas = ({
 
     const hallData = buildExpoHallScene(scene);
     hallDataRef.current = hallData;
-    hallData.applyStallColors(selectedStall?.id || null);
 
     // Raycaster for hover & click
     const raycaster = new THREE.Raycaster();
@@ -247,6 +241,14 @@ const ExpoHall3DCanvas = ({
     };
   }, [onSelectStall, onZoneDive]);
 
+  // Sync selected stall color on InstancedMesh (after the setup effect above,
+  // so the hall already exists on first render)
+  useEffect(() => {
+    if (hallDataRef.current) {
+      hallDataRef.current.applyStallColors(selectedStall?.id || null);
+    }
+  }, [selectedStall]);
+
   return (
     <div
       ref={containerRef}
@@ -322,4 +324,4 @@ const ExpoHall3DCanvas = ({
   );
 };
 
-export default ExpoHall3DCanvas;
+export default ExpoHall3DCanvas;

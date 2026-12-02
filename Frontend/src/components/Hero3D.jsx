@@ -49,8 +49,10 @@ const Hero3D = () => {
     const resizeCanvas = () => {
       const width = container.clientWidth || window.innerWidth;
       const height = container.clientHeight || window.innerHeight;
-      canvas.width = width;
-      canvas.height = height;
+      // Draw at real screen pixels (Windows 125%/150% scaling, phones), max 2x, so frames stay sharp
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
       renderFrame();
     };
 

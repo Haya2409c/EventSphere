@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { QRCodeSVG } from 'qrcode.react';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { formatDateRange, todayISO } from '../utils/dates';
@@ -23,6 +24,7 @@ const AttendeePasses = () => {
   }, []);
 
   const passId = user?.digitalPassId || '—';
+  const hasPassId = Boolean(user?.digitalPassId);
   const today = todayISO();
   const isPast = (expo) => (expo.endDate || expo.startDate) < today;
 
@@ -74,7 +76,7 @@ const AttendeePasses = () => {
             My Event <span className="font-serif italic text-[#B45309]">Passes</span>
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-[#475569]">
-            Show your Pass ID at the venue entrance for hall access.
+            Show your QR code or Pass ID at the venue entrance for hall access.
           </p>
         </div>
 
@@ -224,6 +226,11 @@ const AttendeePasses = () => {
                     <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#7a5f35] mb-3">
                       Show at Entrance
                     </span>
+                    {hasPassId && (
+                      <div className="mb-3 rounded-lg border border-[#e6e5e0] bg-white p-2">
+                        <QRCodeSVG value={passId} size={104} fgColor="#192334" title={`QR code for pass ${passId}`} />
+                      </div>
+                    )}
                     <p className="font-mono text-lg font-bold tracking-wider text-[#192334] bg-white px-4 py-2 rounded-lg border border-[#e6e5e0]">
                       {passId}
                     </p>
@@ -270,6 +277,11 @@ const AttendeePasses = () => {
             </div>
 
             <div className="p-6 bg-[#fafaf8] flex flex-col items-center text-center border-b border-dashed border-[#c9bea9]">
+              {hasPassId && (
+                <div className="mb-4 rounded-xl border border-[#e6e5e0] bg-white p-3">
+                  <QRCodeSVG value={passId} size={176} fgColor="#192334" title={`QR code for pass ${passId}`} />
+                </div>
+              )}
               <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#7a5f35]">Pass ID</span>
               <p className="mt-2 font-mono text-2xl font-bold tracking-widest text-[#192334]">{passId}</p>
             </div>
